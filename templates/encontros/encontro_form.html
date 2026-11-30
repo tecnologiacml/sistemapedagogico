@@ -26,7 +26,16 @@
       </div>
       <div class="col-md-4">
         <label class="form-label" for="aluno-serie">Série</label>
-        <input class="form-control" id="aluno-serie" readonly value="{{ aluno_sel.serie|default:'' }}">
+       <select class="form-select" id="aluno-serie" name="serie">
+  <option value="">Selecione</option>
+  {% for s in series %}
+  {% if aluno_sel.serie == s %}
+    <option value="{{ s }}" selected>{{ s }}</option>
+  {% else %}
+    <option value="{{ s }}">{{ s }}</option>
+  {% endif %}
+{% endfor %}
+</select>
       </div>
       <div class="col-md-4">
         <label class="form-label" for="aluno-numero">Nº do encontro</label>

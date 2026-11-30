@@ -26,7 +26,7 @@
     <tbody>
       {% for a in alunos %}
       <tr>
-        <td><a href="{% url 'encontros:aluno' a.pk %}">{{ a.nome }}</a></td>
+        <td><a href="{% url 'encontros:aluno' a.pk %}" class="text-decoration-none text-reset fw-semibold">{{ a.nome }}</a></td>
         <td>{{ a.ra|default:"—" }}</td>
         <td>{{ a.serie|default:"—" }}</td>
         <td class="text-center">{{ a.total }}</td>

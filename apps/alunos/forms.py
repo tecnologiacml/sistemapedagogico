@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 
 from .models import Aluno, Responsavel
 from .validators import somente_digitos, validar_cpf
+from apps.turmas.models import Serie
 
 
 def limpar_celular(valor):
@@ -108,6 +109,17 @@ class AlunoForm(forms.ModelForm):
                 ("novo", "Cadastrar um novo responsável agora"),
             ]
             self.fields["responsavel_opcao"].initial = "nenhum"
+
+                    # Série: lista vinda da tabela Serie, em vez de texto livre
+        nomes = list(Serie.objects.values_list("nome", flat=True))
+        atual = self.instance.serie if self.instance.pk else None
+        if atual and atual not in nomes:
+            nomes.append(atual)  # mantém uma série antiga que não está na tabela
+        self.fields["serie"] = forms.ChoiceField(
+            label="Série",
+            required=False,
+            choices=[("", "Selecione")] + [(n, n) for n in nomes],
+        )
 
         _aplicar_css(self)
 

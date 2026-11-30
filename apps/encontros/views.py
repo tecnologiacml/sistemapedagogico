@@ -8,6 +8,7 @@ from django.views.generic import CreateView, DetailView, ListView
 
 from apps.alunos.models import Aluno
 from apps.usuarios.mixins import PerfilRequiredMixin
+from apps.turmas.models import Serie
 
 from .forms import EncontroForm
 from .models import Encontro
@@ -85,11 +86,17 @@ class EncontroCreateView(PerfilRequiredMixin, CreateView):
         aluno = Aluno.objects.filter(pk=aluno_id).first() if str(aluno_id or "").isdigit() else None
         ctx["aluno_sel"] = aluno
         ctx["numero_previsto"] = Encontro.proximo_numero(aluno) if aluno else ""
+        ctx["series"] = Serie.objects.values_list("nome", flat=True)
         return ctx
 
     def form_valid(self, form):
         form.instance.registrado_por = self.request.user
         messages.success(self.request, "Encontro registrado com sucesso.")
+        serie = self.request.POST.get("serie", "").strip()
+        aluno = form.cleaned_data.get("aluno")
+        if aluno and serie and not aluno.serie:
+         aluno.serie = serie
+         aluno.save(update_fields=["serie"])
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -103,9 +110,9 @@ class BuscarAlunoView(PerfilRequiredMixin, View):
 
     def get(self, request):
         q = request.GET.get("q", "").strip()
-        if len(q) < 2:
+        if len(q) < 1:
             return JsonResponse({"resultados": []})
-        alunos = Aluno.objects.filter(Q(nome__icontains=q) | Q(ra__icontains=q))[:8]
+        alunos = Aluno.objects.filter(Q(nome__istartswith=q) | Q(ra__istartswith=q)).order_by("nome")[:8]
         resultados = []
         for a in alunos:
             ultimo = a.encontros.order_by("-numero").first()

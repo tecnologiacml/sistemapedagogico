@@ -36,7 +36,7 @@
     campoAluno.value = a.id;
     busca.value = a.ra || a.nome;
     nome.value = a.nome;
-    serie.value = a.serie;
+    serie.value = a.serie || "";
     numero.value = a.numero;
     lista.hidden = true;
     aplicarNumero(a.numero);
@@ -81,7 +81,7 @@
     limparSelecao();
     clearTimeout(timer);
     const q = busca.value.trim();
-    if (q.length < 2) { lista.hidden = true; return; }
+    if (q.length < 1) { lista.hidden = true; return; }
     timer = setTimeout(function () {
       fetch(form.dataset.urlBusca + "?q=" + encodeURIComponent(q), { headers: { Accept: "application/json" } })
         .then(function (r) { return r.json(); })
