@@ -29,6 +29,29 @@
   {% endif %}
 </div>
 
+{# NOVO: filtro por período e ordem (US-016) #}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-sm-3">
+    <label class="form-label small mb-1" for="f-de">De</label>
+    <input type="date" id="f-de" name="de" value="{{ de|date:'Y-m-d' }}" class="form-control form-control-sm">
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label small mb-1" for="f-ate">Até</label>
+    <input type="date" id="f-ate" name="ate" value="{{ ate|date:'Y-m-d' }}" class="form-control form-control-sm">
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label small mb-1" for="f-ordem">Ordem</label>
+    <select id="f-ordem" name="ordem" class="form-select form-select-sm">
+      <option value="desc" {% if ordem == "desc" %}selected{% endif %}>Mais recentes primeiro</option>
+      <option value="asc" {% if ordem == "asc" %}selected{% endif %}>Mais antigos primeiro</option>
+    </select>
+  </div>
+  <div class="col-sm-3 d-flex gap-2">
+    <button class="btn btn-outline-secondary btn-sm">Filtrar</button>
+    <a class="btn btn-link btn-sm" href="{% url 'encontros:aluno' aluno.pk %}">Limpar</a>
+  </div>
+</form>
+
 <div class="accordion" id="encontros-acc">
   {% for e in encontros %}
   <div class="accordion-item mb-2 border rounded overflow-hidden">
@@ -44,6 +67,8 @@
           <div class="small text-muted mt-1">
             {% if e.presente %}Presente{% if e.get_duracao_display %} · {{ e.get_duracao_display }} min{% endif %}{% else %}Ausente{% endif %}
             {% if e.temas %}· {{ e.temas|join:", " }}{% endif %}
+            {# NOVO: autor no cabeçalho #}
+            · {% if e.registrado_por %}por {{ e.registrado_por.get_full_name|default:e.registrado_por.username }}{% else %}migrado da planilha{% endif %}
           </div>
           <div class="mt-2">
             {% if e.presente and e.combinados_anteriores %}
@@ -130,12 +155,14 @@
     </div>
   </div>
   {% empty %}
-  <p class="text-muted">Este aluno ainda não tem encontros registrados.</p>
+  {# NOVO: mensagem diferente quando o filtro não acha nada #}
+  <p class="text-muted">
+    {% if de or ate %}Nenhum encontro neste período.{% else %}Este aluno ainda não tem encontros registrados.{% endif %}
+  </p>
   {% endfor %}
 </div>
 
 <script>
-  // O Bootstrap é carregado no fim da página, então só usamos no clique.
   function alternarTodos(abrir) {
     document.querySelectorAll("#encontros-acc .collapse").forEach(function (el) {
       var c = bootstrap.Collapse.getOrCreateInstance(el, { toggle: false });

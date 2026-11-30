@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
+from django.utils.dateparse import parse_date 
 
 from apps.alunos.models import Aluno
 from apps.usuarios.mixins import PerfilRequiredMixin
@@ -53,11 +54,23 @@ class AlunoEncontrosView(PerfilRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["encontros"] = (
-            self.object.encontros
-            .select_related("registrado_por")
-            .order_by("-data", "-numero")  # mais recente primeiro
-        )
+        encontros = self.object.encontros.select_related("registrado_por")
+
+        de = parse_date(self.request.GET.get("de", ""))
+        ate = parse_date(self.request.GET.get("ate", ""))
+        if de:
+            encontros = encontros.filter(data__gte=de)
+        if ate:
+            encontros = encontros.filter(data__lte=ate)
+
+        ordem = self.request.GET.get("ordem", "desc")
+        if ordem == "asc":
+            encontros = encontros.order_by("data", "numero")
+        else:
+            ordem = "desc"
+            encontros = encontros.order_by("-data", "-numero")
+
+        ctx.update({"encontros": encontros, "de": de, "ate": ate, "ordem": ordem})
         return ctx
 
 
@@ -74,12 +87,12 @@ class EncontroCreateView(PerfilRequiredMixin, CreateView):
         initial = super().get_initial()
         initial["data"] = timezone.localdate()
         initial["presente"] = True
-        # permite abrir "Novo encontro" já com o aluno escolhido: ?aluno=<id>
         aluno_id = self.request.GET.get("aluno", "")
         if aluno_id.isdigit():
             initial["aluno"] = aluno_id
         return initial
 
+     
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         aluno_id = ctx["form"]["aluno"].value()
