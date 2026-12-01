@@ -1,3 +1,4 @@
+import io
 from django.contrib import messages
 from django.db.models import Count, Max, Q
 from django.http import JsonResponse
@@ -13,6 +14,9 @@ from apps.turmas.models import Serie
 
 from .forms import EncontroForm
 from .models import Encontro
+
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import HttpResponse
 
 
 class EncontroListView(PerfilRequiredMixin, ListView):
@@ -138,3 +142,80 @@ class BuscarAlunoView(PerfilRequiredMixin, View):
                 "ultimo_combinado": ultimo.combinados_proximo if ultimo else "",
             })
         return JsonResponse({"resultados": resultados})
+
+
+
+class ExportarEncontrosView(LoginRequiredMixin, View):
+    def get(self, request):
+        import openpyxl
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Registro Geral"
+
+        cabecalho = [
+            "RA",
+            "Nome Completo",
+            "Série",
+            "Nº do Encontro",
+            "Data",
+            "Presença",
+            "Duração",
+            "Combinados do Encontro Anterior",
+            "Tema Tratado",
+            "Hábitos/Rotina",
+            "Hobbies/Interesses",
+            "Pontos Fortes",
+            "Pontos Fracos",
+            "Combinado(s) para o próximo encontro - sugestões",
+            "Encaminhamento",
+            "Motivo do Encaminhamento",
+            "Carreira desejada",
+            "Observações ",
+            "Sabe utilizar o Plurall?",
+        ]
+        ws.append(cabecalho)
+
+        qs = Encontro.objects.select_related("aluno").order_by("data", "aluno__nome", "numero")
+
+        for enc in qs:
+            duracao_txt = f"{enc.get_duracao_display()} min" if enc.duracao else ""
+            plurall_txt = "" if enc.sabe_plurall is None else ("Sim" if enc.sabe_plurall else "Não")
+            temas_txt = ", ".join(enc.temas or [])
+
+            ws.append([
+                enc.aluno.ra or "",
+                enc.aluno.nome,
+                enc.aluno.serie or "",
+                enc.numero,
+                enc.data,
+                "Sim" if enc.presente else "Não",
+                duracao_txt,
+                enc.get_combinados_anteriores_display() if enc.combinados_anteriores else "",
+                temas_txt,
+                enc.habitos,
+                enc.hobbies,
+                enc.pontos_fortes,
+                enc.pontos_fracos,
+                enc.combinados_proximo,
+                enc.get_encaminhamento_display(),
+                enc.motivo_encaminhamento,
+                enc.carreira_desejada,
+                enc.observacoes,
+                plurall_txt,
+            ])
+
+        for row in ws.iter_rows(min_row=2, min_col=5, max_col=5):
+            for cell in row:
+                cell.number_format = "DD/MM/YYYY"
+
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+
+        resposta = HttpResponse(
+            buffer.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        resposta["Content-Disposition"] = 'attachment; filename="encontros_registro_geral.xlsx"'
+        return resposta

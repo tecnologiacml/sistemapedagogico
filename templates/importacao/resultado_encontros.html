@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Resultado da importação de encontros · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Resultado da importação de encontros</h1>
+  <span class="text-muted">{{ imp.arquivo_nome }} · {{ imp.get_status_display }}</span>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Gravados</div><div class="h3 mb-0 text-success">{{ imp.qtd_criados }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Rejeitados</div><div class="h3 mb-0 text-danger">{{ imp.qtd_rejeitados }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Linhas lidas</div><div class="h3 mb-0">{{ imp.total_linhas }}</div>
+  </div></div></div>
+</div>
+
+{% if rejeitadas %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h2 class="h5 mb-3">Não gravados</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Linha</th><th>Aluno</th><th>Motivo</th></tr></thead>
+      <tbody>
+        {% for l in rejeitadas %}
+        <tr><td>{{ l.numero_linha }}</td><td>{{ l.nome|default:"—" }}</td><td class="text-danger">{{ l.motivo }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endif %}
+
+<div class="d-flex gap-2">
+  <a class="btn btn-primary" href="{% url 'importacao:importar_encontros' %}">Nova importação</a>
+  <a class="btn btn-outline-secondary" href="{% url 'importacao:historico' %}">Histórico</a>
+</div>
+{% endblock %}

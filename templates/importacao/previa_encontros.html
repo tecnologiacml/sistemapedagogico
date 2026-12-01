@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block titulo %}Prévia de encontros · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">Prévia da importação de encontros</h1>
+    <span class="text-muted small">{{ imp.arquivo_nome }}</span>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <strong>Confira antes de gravar.</strong> Se houver conflito de número ou aluno não encontrado, você pode vincular o aluno, editar os dados, remover a linha ou baixar o CSV com os problemas.
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Válidos para gravar</div><div class="h3 text-success mb-0">{{ imp.total_validas }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Conflitos / erros</div><div class="h3 text-danger mb-0">{{ imp.total_erros }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Removidos</div><div class="h3 mb-0">{{ excluidas }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Linhas lidas</div><div class="h3 mb-0">{{ imp.total_linhas }}</div>
+  </div></div></div>
+</div>
+
+{% if imp.colunas_ignoradas %}
+<div class="alert alert-secondary"><strong>Colunas ignoradas:</strong> {{ imp.colunas_ignoradas }}</div>
+{% endif %}
+
+{% if rejeitadas %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0 text-danger">Linhas com conflito ou erro (edite, vincule ou remova)</h2>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'importacao:problemas_encontros_csv' imp.pk %}">
+      Baixar CSV de problemas
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Linha</th><th>Aluno</th><th>Nº informado</th><th>Sugestão</th><th>Motivo</th><th class="text-center">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in rejeitadas %}
+        <tr>
+          <td>{{ l.numero_linha }}</td>
+          <td>{{ l.nome|default:"—" }}</td>
+          <td>{{ l.dados.numero|default:"—" }}</td>
+          <td>
+            {% if l.dados.numero_sugerido %}
+              <span class="badge text-bg-info">Nº {{ l.dados.numero_sugerido }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="text-danger">{{ l.motivo }}</td>
+          <td class="text-center text-nowrap">
+            {% if l.dados.aluno_id %}
+              <button type="button" class="btn btn-sm btn-outline-primary" onclick="document.getElementById('dlg-{{ l.id }}').showModal()">Editar</button>
+            {% else %}
+              <form method="post" class="d-inline-flex gap-1 align-items-center me-1">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="vincular_aluno">
+                <input type="hidden" name="linha_id" value="{{ l.id }}">
+                <select name="aluno_id" class="form-select form-select-sm" style="max-width: 210px;" required>
+                  <option value="">Selecionar aluno...</option>
+                  {% for al in alunos_opcoes %}
+                    <option value="{{ al.id }}">{{ al.nome }}{% if al.ra %} ({{ al.ra }}){% endif %}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-success">Vincular</button>
+              </form>
+            {% endif %}
+            <form method="post" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="excluir">
+              <input type="hidden" name="linha_id" value="{{ l.id }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+
+{% for l in rejeitadas %}
+{% if l.dados.aluno_id %}
+<dialog id="dlg-{{ l.id }}" style="width:min(680px,95%);border:none;border-radius:12px;padding:24px;">
+  <h3 class="h5 mb-2">Ajustar encontro · {{ l.nome }}</h3>
+  <p class="small text-muted">
+    Linha {{ l.numero_linha }}
+    {% if l.dados.numero_sugerido %}· Sugestão coerente: <strong>Nº {{ l.dados.numero_sugerido }}</strong>{% endif %}
+  </p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="editar">
+    <input type="hidden" name="linha_id" value="{{ l.id }}">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label">Nº do encontro *</label>
+        <input type="number" min="1" name="numero" class="form-control" value="{{ l.dados.numero_sugerido|default:l.dados.numero }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Data *</label>
+        <input type="date" name="data" class="form-control" value="{{ l.dados.data }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Presença</label>
+        <select name="presente" class="form-select">
+          <option value="1" {% if l.dados.presente %}selected{% endif %}>Sim</option>
+          <option value="0" {% if not l.dados.presente %}selected{% endif %}>Não</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Duração</label>
+        <select name="duracao" class="form-select">
+          <option value="">—</option>
+          {% for val, rot in duracoes %}
+            <option value="{{ val }}" {% if l.dados.duracao == val %}selected{% endif %}>{{ rot }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Encaminhamento</label>
+        <select name="encaminhamento" class="form-select">
+          {% for val, rot in encaminhamentos %}
+            <option value="{{ val }}" {% if l.dados.encaminhamento == val %}selected{% endif %}>{{ rot }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Observações</label>
+        <textarea name="observacoes" rows="2" class="form-control">{{ l.dados.observacoes }}</textarea>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-3">
+      <button type="button" class="btn btn-outline-secondary" onclick="this.closest('dialog').close()">Cancelar</button>
+      <button type="submit" class="btn btn-primary">Aplicar e validar</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endfor %}
+{% endif %}
+
+{% if com_aviso %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h2 class="h5 mb-3">Avisos</h2>
+  <ul class="mb-0">
+    {% for l in com_aviso %}
+      <li>Linha {{ l.numero_linha }} ({{ l.nome }}): <span class="text-warning-emphasis">{{ l.aviso }}</span></li>
+    {% endfor %}
+  </ul>
+</div></div>
+{% endif %}
+
+{% if validas %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h2 class="h5 mb-3">Encontros válidos ({{ validas|length }})</h2>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+      <thead><tr><th>Linha</th><th>Aluno</th><th>Nº</th><th>Data</th><th>Presença</th><th>Duração</th></tr></thead>
+      <tbody>
+        {% for l in validas %}
+        <tr>
+          <td>{{ l.numero_linha }}</td>
+          <td>{{ l.nome }}</td>
+          <td>{{ l.dados.numero }}</td>
+          <td>{{ l.dados.data }}</td>
+          <td>{% if l.dados.presente %}Sim{% else %}Não{% endif %}</td>
+          <td>{{ l.dados.duracao|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endif %}
+
+<form method="post" class="d-flex gap-2 mt-3">
+  {% csrf_token %}
+  <button type="submit" name="acao" value="confirmar" class="btn btn-success" {% if imp.total_validas == 0 %}disabled{% endif %}>
+    Confirmar importação
+  </button>
+  <button type="submit" name="acao" value="cancelar" class="btn btn-outline-secondary">
+    Cancelar importação
+  </button>
+</form>
+{% endblock %}
