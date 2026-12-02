@@ -54,10 +54,10 @@
   </div>
   <script src="{% static 'js/menu.js' %}"></script>
   <script>
-    // 15 min sem mexer (mouse, teclado, rolagem): ao voltar para a aba, recarrega
+    // 1 hora sem mexer (mouse, teclado, rolagem): ao voltar para a aba, recarrega
     // e o servidor manda para o login. Também recarrega ao voltar pelo botão "Voltar".
     (function () {
-      var LIMITE = 15 * 60 * 1000;
+      var LIMITE = 60 * 60 * 1000;
       var ultima = Date.now();
       function marcar() { ultima = Date.now(); }
       ["mousemove", "keydown", "click", "scroll", "touchstart"].forEach(function (ev) {

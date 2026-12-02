@@ -61,18 +61,18 @@ class ExpiracaoPorInatividadeTests(TestCase):
             "orient", email="o@t.local", password="Teste@12345", perfil=Usuario.Perfil.ORIENTADOR
         )
 
-    def test_configuracao_de_15_minutos(self):
-        self.assertEqual(settings.SESSION_COOKIE_AGE, 15 * 60)
+    def test_configuracao_de_1_hora(self):
+        self.assertEqual(settings.SESSION_COOKIE_AGE, 60 * 60)
         self.assertTrue(settings.SESSION_SAVE_EVERY_REQUEST)  # cada página aberta renova o prazo
         self.assertTrue(settings.SESSION_EXPIRE_AT_BROWSER_CLOSE)
 
-    def test_sessao_ganha_prazo_de_15_minutos(self):
+    def test_sessao_ganha_prazo_de_1_hora(self):
         self.client.force_login(self.usuario)
         self.client.get(reverse("alunos:lista"))
         sessao = Session.objects.get()
         restante = sessao.expire_date - timezone.now()
-        self.assertLessEqual(restante, timedelta(minutes=15))
-        self.assertGreater(restante, timedelta(minutes=14))
+        self.assertLessEqual(restante, timedelta(minutes=60))
+        self.assertGreater(restante, timedelta(minutes=59))
 
     def test_sessao_vencida_pede_login_de_novo(self):
         self.client.force_login(self.usuario)

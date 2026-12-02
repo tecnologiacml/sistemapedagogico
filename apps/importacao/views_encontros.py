@@ -1,10 +1,10 @@
 from datetime import date
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.encontros.models import TEMAS, Encontro
+from apps.usuarios.mixins import exige_permissao
 
 from . import services_encontros
 from .forms import UploadEncontrosForm
@@ -14,12 +14,11 @@ import io
 from django.http import HttpResponse
 from apps.alunos.models import Aluno
 
-PERMISSAO = "importacao.importar_alunos"
 S = ImportacaoLinha.Situacao
 
 
-def protegida(view):
-    return login_required(permission_required(PERMISSAO, raise_exception=True)(view))
+# Quem pode importar vem do perfil do usuário (pode_importar), como as demais permissões do sistema.
+protegida = exige_permissao("pode_importar")
 
 
 def _atualizar_totais(imp):

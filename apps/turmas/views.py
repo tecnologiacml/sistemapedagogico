@@ -53,9 +53,10 @@ class TurmaListView(PerfilRequiredMixin, ListView):
         # Cada palavra digitada precisa aparecer no nome da turma ou da série, em qualquer ordem.
         # "º" e "ª" são ignorados: "1 ano a" acha "1º ano A". Uma letra sozinha ("A", "B") é a
         # identificação da turma, então só vale como palavra inteira (senão o "a" de "ano" acharia tudo).
+        # O "1" de "1 ano" também é palavra inteira, mesmo com o "º" colado no nome da turma ("1º ano A").
         for palavra in q.replace("º", "").replace("ª", "").split():
             if len(palavra) == 1:
-                inteira = r"(^|\s)%s(\s|$)" % re.escape(palavra)
+                inteira = r"(^|\s)%s[ºª]?(\s|$)" % re.escape(palavra)
                 qs = qs.filter(Q(nome__iregex=inteira) | Q(serie__nome__iregex=inteira))
             else:
                 qs = qs.filter(

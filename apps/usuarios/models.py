@@ -25,14 +25,17 @@ class Usuario(AbstractUser):
         "pode_editar_alunos": "Cadastrar e editar alunos",
         "pode_editar_encontros": "Cadastrar e editar encontros",
         "pode_excluir_alunos": "Excluir alunos",
+        "pode_importar": "Importar alunos e encontros (planilha)",
+        "pode_exportar_encontros": "Exportar encontros (planilha)",
     }
 
     # O que cada perfil já inclui por padrão.
     FUNCIONALIDADES_DO_PERFIL = {
         Perfil.ADMINISTRADOR: {
             "pode_editar_alunos", "pode_editar_encontros", "pode_excluir_alunos", "pode_gerenciar_usuarios",
+            "pode_importar", "pode_exportar_encontros",
         },
-        Perfil.ORIENTADOR: {"pode_editar_alunos", "pode_editar_encontros"},
+        Perfil.ORIENTADOR: {"pode_editar_alunos", "pode_editar_encontros", "pode_exportar_encontros"},
         Perfil.COORDENACAO: set(),
         Perfil.GESTOR: set(),
     }
@@ -80,6 +83,16 @@ class Usuario(AbstractUser):
     @property
     def pode_excluir_alunos(self):
         return self.tem_funcionalidade("pode_excluir_alunos")
+
+    @property
+    def pode_importar(self):
+        """Importação de alunos e de encontros por planilha. Só o administrador, ou quem recebeu a liberação."""
+        return self.tem_funcionalidade("pode_importar")
+
+    @property
+    def pode_exportar_encontros(self):
+        """Baixar a planilha com todos os encontros: administrador e orientador, ou quem recebeu a liberação."""
+        return self.tem_funcionalidade("pode_exportar_encontros")
 
     @property
     def pode_gerenciar_usuarios(self):

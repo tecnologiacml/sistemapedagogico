@@ -6,7 +6,7 @@
   <h1 class="h3 mb-0">Alunos</h1>
   <div class="d-flex flex-column align-items-end gap-2">
     {% if user.pode_editar_alunos %}<a class="btn btn-primary" href="{% url 'alunos:criar' %}">Novo aluno</a>{% endif %}
-    {% if perms.importacao.importar_alunos %}<a class="btn btn-outline-primary btn-sm" href="{% url 'importacao:importar' %}">Importar alunos (via CSV)</a>{% endif %}
+    {% if user.pode_importar %}<a class="btn btn-outline-primary btn-sm" href="{% url 'importacao:importar' %}">Importar alunos (via CSV)</a>{% endif %}
   </div>
 </div>
 

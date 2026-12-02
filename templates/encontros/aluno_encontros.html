@@ -16,7 +16,7 @@
       RA {{ aluno.ra|default:"—" }} · {{ aluno.serie|default:"série não informada" }} · {{ aluno.unidade }}
     </div>
   </div>
-  <a href="{% url 'encontros:criar' %}?aluno={{ aluno.pk }}" class="btn btn-primary">Novo encontro</a>
+  {% if user.pode_editar_encontros %}<a href="{% url 'encontros:criar' %}?aluno={{ aluno.pk }}" class="btn btn-primary">Novo encontro</a>{% endif %}
 </div>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
