@@ -25,7 +25,7 @@ CAMPOS_EDITAVEIS = [
 ]
 
 
-# Quem pode importar vem do perfil do usuário (pode_importar), como as demais permissões do sistema.
+# Quem pode importar vem do perfil do usuário (pode_importar_planilhas), como as demais permissões do sistema.
 protegida = exige_permissao("pode_importar_planilhas")
 
 
