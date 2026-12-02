@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{% if object %}Editar usuário{% else %}Novo usuário{% endif %} · Sistema Pedagógico{% endblock %}
 {% block conteudo %}
-<h1 class="h3 mb-3">{% if object %}Editar usuários{% else %}Novo usuário{% endif %}</h1>
+<h1 class="h3 mb-3">{% if object %}Editar usuário{% else %}Novo usuário{% endif %}</h1>
 <div class="row g-4">
   <div class="col-xl-8">
     <form method="post" class="card card-body" novalidate>
@@ -56,14 +56,57 @@
     <div class="card card-body">
       <h2 class="h6">O que cada perfil pode fazer</h2>
       <ul class="small mb-0 ps-3">
-        <li><strong>Administrador:</strong> visualiza e edita tudo, cadastra usuários, importa e exporta.</li>
-        <li><strong>Orientador:</strong> visualiza e edita alunos e encontros, e exporta os encontros.</li>
-        <li><strong>Coordenação:</strong> somente visualiza.</li>
-        <li><strong>Gestor pedagógico:</strong> somente visualiza.</li>
-        <li>Importar planilhas e exportar encontros podem ser liberados à parte para quem não tem no perfil.</li>
+        <li><strong>Administrador:</strong> visualiza e edita tudo e cadastra usuários.</li>
+        <li><strong>Secretaria escolar:</strong> cadastra alunos e turmas e importa planilhas. Não vê encontros nem orientações.</li>
+        <li><strong>Orientador (tutor):</strong> visualiza e edita alunos e encontros.</li>
+        <li><strong>Coordenação:</strong> consulta e autoriza as intervenções propostas pelo analista.</li>
+        <li><strong>Analista pedagógico:</strong> propõe intervenções, consulta indicadores e exporta dados.</li>
+        <li><strong>Gestor pedagógico:</strong> consulta indicadores e a trilha de auditoria.</li>
       </ul>
-      <p class="small text-muted mt-3 mb-0">Para tirar o acesso de alguém, desmarque "Pode entrar no sistema". Usuários não são apagados, para manter o histórico.</p>
+      <p class="small text-muted mt-3 mb-0">
+        Se a pessoa exerce mais de uma função, marque os <strong>perfis adicionais</strong>: as funcionalidades se somam.
+        Para tirar o acesso de alguém, desmarque "Pode entrar no sistema". Usuários não são apagados, para manter o histórico.
+      </p>
     </div>
   </div>
 </div>
+
+{# Marca e bloqueia as liberações extras que o perfil principal e os perfis adicionais já incluem. #}
+{{ form.base_por_perfil|json_script:"base-por-perfil" }}
+<script>
+(function () {
+  var base = JSON.parse(document.getElementById("base-por-perfil").textContent);
+  var perfil = document.getElementById("id_perfil");
+  var adicionais = document.querySelectorAll('input[name="perfis_adicionais"]');
+  var extras = document.querySelectorAll('input[name="permissoes_extras"]');
+  if (!perfil || !extras.length) return;
+
+  function perfisAtuais() {
+    var lista = [perfil.value];
+    adicionais.forEach(function (c) { if (c.checked) lista.push(c.value); });
+    return lista;
+  }
+
+  function atualizar() {
+    var incluidas = {};
+    perfisAtuais().forEach(function (p) {
+      (base[p] || []).forEach(function (f) { incluidas[f] = true; });
+    });
+    extras.forEach(function (c) {
+      if (incluidas[c.value]) {
+        if (!c.disabled) c.dataset.manual = c.checked ? "1" : "";
+        c.checked = true;
+        c.disabled = true;
+      } else if (c.disabled) {
+        c.disabled = false;
+        c.checked = c.dataset.manual === "1";
+      }
+    });
+  }
+
+  perfil.addEventListener("change", atualizar);
+  adicionais.forEach(function (c) { c.addEventListener("change", atualizar); });
+  atualizar();
+})();
+</script>
 {% endblock %}

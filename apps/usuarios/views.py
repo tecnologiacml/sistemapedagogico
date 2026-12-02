@@ -80,12 +80,16 @@ class UsuarioUpdateView(_SoAdministrador, UpdateView):
         return resposta
 
 
-class AuditoriaListView(_SoAdministrador, ListView):
-    """Histórico de alterações das contas. Só o administrador consulta."""
+class AuditoriaListView(PerfilRequiredMixin, ListView):
+    """Histórico de alterações das contas. Administrador e gestor consultam."""
 
     model = RegistroAuditoria
     template_name = "usuarios/auditoria_list.html"
     paginate_by = 30
+
+    def test_func(self):
+        u = self.request.user
+        return u.pode_gerenciar_usuarios or u.pode_ver_auditoria
 
     def get_queryset(self):
         qs = RegistroAuditoria.objects.select_related("alvo", "feito_por")

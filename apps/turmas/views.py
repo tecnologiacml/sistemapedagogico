@@ -20,8 +20,8 @@ from .forms import ImportarMatriculasForm, MatriculaForm, TurmaForm
 from .models import AnoLetivo, Matricula, Turma, Unidade
 from .services import MatriculaInvalida, matricular, matricular_em_lote
 
-# Por ora só o Administrador cadastra turmas (a secretaria ainda não é um perfil do sistema).
-PERMISSAO_GERENCIAR = "pode_gerenciar_usuarios"
+# A secretaria cadastra e edita turmas (US-007); o administrador também.
+PERMISSAO_GERENCIAR = "pode_gerenciar_turmas"
 
 
 class TurmaListView(PerfilRequiredMixin, ListView):
@@ -143,7 +143,7 @@ SESSAO_IMPORTACAO = "importar_matriculas"
 class ImportarMatriculasView(PerfilRequiredMixin, View):
     """Troca de turma em lote por planilha: envia, confere (prévia) e só então aplica."""
 
-    permissao = "pode_editar_alunos"
+    permissao = PERMISSAO_GERENCIAR
     template_name = "turmas/importar_matriculas.html"
 
     def get(self, request):
@@ -196,7 +196,7 @@ class ImportarMatriculasView(PerfilRequiredMixin, View):
 class ExportarSemTurmaView(PerfilRequiredMixin, View):
     """Planilha com os alunos que ainda estão na turma provisória, para preencher a coluna "turma"."""
 
-    permissao = "pode_editar_alunos"
+    permissao = PERMISSAO_GERENCIAR
 
     def get(self, request):
         ativas = Matricula.objects.filter(

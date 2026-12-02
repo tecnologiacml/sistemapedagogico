@@ -6,12 +6,12 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="mb-0">Encontros</h1>
   <div class="d-flex flex-wrap gap-2">
-    {% if user.pode_importar %}
+    {% if user.pode_editar_encontros %}
     <a class="btn btn-outline-secondary" href="{% url 'importacao:importar_encontros' %}">
       Importar encontros
     </a>
     {% endif %}
-    {% if user.pode_exportar_encontros %}
+    {% if user.pode_exportar_dados %}
     <a class="btn btn-outline-secondary" href="{% url 'encontros:exportar' %}">
       Exportar encontros
     </a>

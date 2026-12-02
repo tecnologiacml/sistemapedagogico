@@ -223,3 +223,7 @@ class ExportarEncontrosView(PerfilRequiredMixin, View):
         )
         resposta["Content-Disposition"] = 'attachment; filename="encontros_registro_geral.xlsx"'
         return resposta
+
+    class EncontroDetailView(PerfilRequiredMixin, DetailView):
+     model = Encontro
+     permissao = "pode_ver_conteudo_pedagogico"

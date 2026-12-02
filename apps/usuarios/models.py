@@ -1,16 +1,20 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
 
 class Usuario(AbstractUser):
-    """Usuário do sistema, com um perfil de acesso.
+    """Usuário do sistema, com um perfil principal e, se preciso, perfis adicionais.
 
-    Só entra no sistema quem o administrador cadastrou. Alunos não são usuários: são cadastros.
+    Só entra no sistema quem o administrador cadastrou.
 
-    O perfil define o pacote base de funcionalidades. Além dele, o administrador pode liberar
-    funcionalidades extras para um usuário específico (campo permissoes_extras).
+    O administrador pode:
+      - atribuir um perfil principal (campo perfil);
+      - atribuir perfis adicionais à mesma pessoa (campo perfis_adicionais);
+      - liberar funcionalidades avulsas fora dos perfis (campo permissoes_extras).
+    As funcionalidades do usuário são a soma de tudo isso.
     """
 
     class Perfil(models.TextChoices):
@@ -18,35 +22,69 @@ class Usuario(AbstractUser):
         COORDENACAO = "coordenacao", "Coordenação"
         GESTOR = "gestor", "Gestor pedagógico"
         ORIENTADOR = "orientador", "Orientador"
+        SECRETARIA = "secretaria", "Secretaria escolar"
+        ANALISTA = "analista", "Analista pedagógico"
+        # Proposto (US-048): só é atribuível depois que a direção aprovar o escopo e os
+        # responsáveis consentirem (EN-12). Ligue com PERFIL_ALUNO_HABILITADO = True no settings.
+        ALUNO = "aluno", "Aluno"
 
-    # Funcionalidades que o administrador pode liberar além do perfil (chave = nome da propriedade pode_*).
-    # "Gerenciar usuários" fica de fora de propósito: só o perfil Administrador tem.
+        @classmethod
+        def atribuiveis(cls):
+            """Perfis que o administrador pode atribuir hoje (Aluno só se estiver habilitado)."""
+            habilitado = getattr(settings, "PERFIL_ALUNO_HABILITADO", False)
+            return [(v, r) for v, r in cls.choices if v != cls.ALUNO or habilitado]
+
+    # Funcionalidades que o administrador pode liberar avulsas (chave = nome da propriedade pode_*).
+    # Ficam de fora de propósito: "gerenciar usuários" (só Administrador) e
+    # "ver conteúdo pedagógico" (regra RN-14, definida só pelo perfil).
     FUNCIONALIDADES = {
         "pode_editar_alunos": "Cadastrar e editar alunos",
         "pode_editar_encontros": "Cadastrar e editar encontros",
         "pode_excluir_alunos": "Excluir alunos",
-        "pode_importar": "Importar alunos e encontros (planilha)",
-        "pode_exportar_encontros": "Exportar encontros (planilha)",
+        "pode_importar_planilhas": "Importar planilhas",
+        "pode_propor_intervencoes": "Propor e agendar intervenções",
+        "pode_autorizar_intervencoes": "Autorizar ou devolver intervenções",
+        "pode_ver_indicadores": "Consultar indicadores e comparações",
+        "pode_exportar_dados": "Exportar dados para Excel",
+        "pode_ver_auditoria": "Consultar a trilha de auditoria",
+        "pode_gerenciar_turmas": "Cadastrar e editar turmas",
     }
+
+    # Funcionalidades que só o perfil concede (não podem ser liberadas como extra).
+    FUNCIONALIDADES_SO_PERFIL = {"pode_gerenciar_usuarios", "pode_ver_conteudo_pedagogico", "pode_responder_questionarios"}
+
+    # Funcionalidades de edição (usadas só para o texto de nivel_acesso).
+    _EDICAO = {"pode_editar_alunos", "pode_editar_encontros", "pode_excluir_alunos",
+               "pode_importar_planilhas", "pode_propor_intervencoes", "pode_autorizar_intervencoes", "pode_gerenciar_turmas"}
 
     # O que cada perfil já inclui por padrão.
     FUNCIONALIDADES_DO_PERFIL = {
         Perfil.ADMINISTRADOR: {
-            "pode_editar_alunos", "pode_editar_encontros", "pode_excluir_alunos", "pode_gerenciar_usuarios",
-            "pode_importar", "pode_exportar_encontros",
+            "pode_editar_alunos", "pode_gerenciar_turmas","pode_editar_encontros", "pode_excluir_alunos", "pode_gerenciar_usuarios",
+            "pode_importar_planilhas", "pode_ver_conteudo_pedagogico",
         },
-        Perfil.ORIENTADOR: {"pode_editar_alunos", "pode_editar_encontros", "pode_exportar_encontros"},
-        Perfil.COORDENACAO: set(),
-        Perfil.GESTOR: set(),
+        Perfil.ORIENTADOR: {"pode_editar_alunos", "pode_editar_encontros", "pode_ver_conteudo_pedagogico",
+                            "pode_ver_indicadores"},
+        Perfil.COORDENACAO: {"pode_autorizar_intervencoes", "pode_ver_indicadores", "pode_ver_conteudo_pedagogico"},
+        Perfil.GESTOR: {"pode_ver_indicadores", "pode_ver_auditoria", "pode_ver_conteudo_pedagogico"},
+        # RN-14: a secretaria NÃO vê o conteúdo de encontros, orientações e intervenções.
+        Perfil.SECRETARIA: {"pode_editar_alunos", "pode_importar_planilhas"},
+        Perfil.ANALISTA: {"pode_propor_intervencoes", "pode_ver_indicadores", "pode_exportar_dados",
+                          "pode_ver_conteudo_pedagogico"},
+        Perfil.ALUNO: {"pode_responder_questionarios"},
     }
 
     email = models.EmailField("e-mail", unique=True)
     perfil = models.CharField(
-        max_length=20, choices=Perfil.choices, default=Perfil.ORIENTADOR
+        "perfil principal", max_length=20, choices=Perfil.choices, default=Perfil.ORIENTADOR
+    )
+    perfis_adicionais = models.JSONField(
+        "perfis adicionais", default=list, blank=True,
+        help_text="Outros perfis da mesma pessoa. As funcionalidades de todos os perfis se somam.",
     )
     permissoes_extras = models.JSONField(
         "liberações extras", default=list, blank=True,
-        help_text="Funcionalidades liberadas para este usuário além do que o perfil já inclui.",
+        help_text="Funcionalidades liberadas para este usuário além do que os perfis já incluem.",
     )
     precisa_trocar_senha = models.BooleanField(
         "precisa trocar a senha", default=False,
@@ -58,26 +96,49 @@ class Usuario(AbstractUser):
         verbose_name = "Usuário"
         verbose_name_plural = "Usuários"
 
+    def clean(self):
+        super().clean()
+        validos = set(self.Perfil.values)
+        if any(p not in validos for p in (self.perfis_adicionais or [])):
+            raise ValidationError({"perfis_adicionais": "Perfil adicional inválido."})
+        if not getattr(settings, "PERFIL_ALUNO_HABILITADO", False):
+            if self.perfil == self.Perfil.ALUNO or self.Perfil.ALUNO in (self.perfis_adicionais or []):
+                raise ValidationError("O perfil Aluno ainda não está habilitado.")
+
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()
         if self.is_superuser:
             self.perfil = self.Perfil.ADMINISTRADOR
+        # sem repetições e sem repetir o principal
+        self.perfis_adicionais = [
+            p for i, p in enumerate(self.perfis_adicionais or [])
+            if p != self.perfil and p not in (self.perfis_adicionais or [])[:i]
+        ]
         super().save(*args, **kwargs)
 
-    # ---- Permissões: perfil + liberações extras (conferidas no servidor em PerfilRequiredMixin) ----
+    # ---- Perfis ----
+    @property
+    def perfis(self):
+        """Conjunto de todos os perfis da pessoa (principal + adicionais)."""
+        return {self.perfil, *(self.perfis_adicionais or [])}
+
+    def tem_perfil(self, *perfis):
+        """True se a pessoa tem qualquer um dos perfis informados."""
+        return bool(self.perfis & {str(p) for p in perfis})
+
+    # ---- Permissões: perfis + liberações extras (conferidas no servidor em PerfilRequiredMixin) ----
     def tem_funcionalidade(self, chave):
-        if chave in self.FUNCIONALIDADES_DO_PERFIL.get(self.perfil, set()):
-            return True
+        for p in self.perfis:
+            if chave in self.FUNCIONALIDADES_DO_PERFIL.get(p, set()):
+                return True
         return chave in self.FUNCIONALIDADES and chave in (self.permissoes_extras or [])
 
     @property
     def pode_editar_alunos(self):
-        """Administrador e orientador cadastram e editam. Os demais, só com liberação extra."""
         return self.tem_funcionalidade("pode_editar_alunos")
 
     @property
     def pode_editar_encontros(self):
-        """Quem cadastra encontros: administrador e orientador, ou quem recebeu a liberação."""
         return self.tem_funcionalidade("pode_editar_encontros")
 
     @property
@@ -85,27 +146,59 @@ class Usuario(AbstractUser):
         return self.tem_funcionalidade("pode_excluir_alunos")
 
     @property
-    def pode_importar(self):
-        """Importação de alunos e de encontros por planilha. Só o administrador, ou quem recebeu a liberação."""
-        return self.tem_funcionalidade("pode_importar")
-
-    @property
-    def pode_exportar_encontros(self):
-        """Baixar a planilha com todos os encontros: administrador e orientador, ou quem recebeu a liberação."""
-        return self.tem_funcionalidade("pode_exportar_encontros")
-
-    @property
     def pode_gerenciar_usuarios(self):
-        return self.perfil == self.Perfil.ADMINISTRADOR
+        return self.tem_perfil(self.Perfil.ADMINISTRADOR)
+
+    @property
+    def pode_importar_planilhas(self):
+        return self.tem_funcionalidade("pode_importar_planilhas")
+
+    @property
+    def pode_propor_intervencoes(self):
+        return self.tem_funcionalidade("pode_propor_intervencoes")
+
+    @property
+    def pode_autorizar_intervencoes(self):
+        return self.tem_funcionalidade("pode_autorizar_intervencoes")
+
+    @property
+    def pode_ver_indicadores(self):
+        return self.tem_funcionalidade("pode_ver_indicadores")
+
+    @property
+    def pode_exportar_dados(self):
+        return self.tem_funcionalidade("pode_exportar_dados")
+
+    @property
+    def pode_ver_auditoria(self):
+        return self.tem_funcionalidade("pode_ver_auditoria")
+
+    @property
+    def pode_ver_conteudo_pedagogico(self):
+        """RN-14: secretaria não vê encontros, orientações, intervenções nem aspectos individuais."""
+        return self.tem_funcionalidade("pode_ver_conteudo_pedagogico")
+
+    @property
+    def pode_responder_questionarios(self):
+        return self.tem_funcionalidade("pode_responder_questionarios")
+
+
+    @property
+    def pode_gerenciar_turmas(self):
+        return self.tem_funcionalidade("pode_gerenciar_turmas")
 
     @property
     def nivel_acesso(self):
         """Texto curto para telas: o que este usuário pode fazer."""
-        if self.perfil == self.Perfil.ADMINISTRADOR:
+        if self.tem_perfil(self.Perfil.ADMINISTRADOR):
             return "Visualiza e edita tudo"
-        base = "Visualiza e edita" if self.perfil == self.Perfil.ORIENTADOR else "Somente visualiza"
+        todas = set()
+        for p in self.perfis:
+            todas |= self.FUNCIONALIDADES_DO_PERFIL.get(p, set())
+        edita = bool(todas & self._EDICAO)
         extras = [c for c in (self.permissoes_extras or []) if c in self.FUNCIONALIDADES]
-        if extras and base == "Somente visualiza":
+        base = "Visualiza e edita" if edita else "Somente visualiza"
+        if extras and not edita:
             base = "Visualiza"
         return f"{base} (+{len(extras)} liberação extra)" if extras else base
 
