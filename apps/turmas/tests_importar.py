@@ -36,6 +36,7 @@ class BaseImportacao(TestCase):
             matricular(a, cls.prov, date(2026, 1, 10))
         P = Usuario.Perfil
         cls.ori = Usuario.objects.create_user("ori", email="o@t.local", password="x", perfil=P.ORIENTADOR)
+        cls.sec = Usuario.objects.create_user("sec", email="s@t.local", password="x", perfil=P.SECRETARIA)
         cls.ges = Usuario.objects.create_user("ges", email="g@t.local", password="x", perfil=P.GESTOR)
 
 
@@ -142,14 +143,14 @@ class TelaImportacaoTests(BaseImportacao):
         return self.client.post(self.url, {"arquivo": arq, "data_inicio": data})
 
     def test_previa_nao_grava_nada(self):
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         r = self.enviar("ra;turma\nRA001;1º ano A\nRA002;1º ano B\nXX;1º ano A\n")
         self.assertEqual(r.status_code, 200)
         self.assertEqual((r.context["n_ok"], r.context["n_erros"]), (2, 1))
         self.assertEqual(Matricula.objects.count(), 2)  # só as provisórias da preparação
 
     def test_confirmar_aplica_e_preserva_historico(self):
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         self.enviar("ra;turma\nRA001;1º ano A\nRA002;1º ano B\n")
         r = self.client.post(self.url, {"confirmar": "1"})
         self.assertRedirects(r, reverse("turmas:lista"))
@@ -158,39 +159,42 @@ class TelaImportacaoTests(BaseImportacao):
         self.assertEqual(self.maria.matriculas.count(), 2)  # a provisória continua no histórico
 
     def test_confirmar_aplica_so_as_validas(self):
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         self.enviar("ra;turma\nRA001;1º ano A\nXX;1º ano A\n")
         self.client.post(self.url, {"confirmar": "1"})
         self.assertEqual(self.maria.matriculas.get(situacao="ativa").turma, self.t1a)
         self.assertEqual(self.joao.matriculas.get(situacao="ativa").turma, self.prov)
 
     def test_confirmar_sem_previa_nao_faz_nada(self):
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         r = self.client.post(self.url, {"confirmar": "1"})
         self.assertRedirects(r, self.url)
         self.assertEqual(Matricula.objects.count(), 2)
 
     def test_confirmar_duas_vezes_nao_duplica(self):
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         self.enviar("ra;turma\nRA001;1º ano A\n")
         self.client.post(self.url, {"confirmar": "1"})
         self.client.post(self.url, {"confirmar": "1"})
         self.assertEqual(self.maria.matriculas.count(), 2)
 
     def test_arquivo_que_nao_e_csv_e_recusado(self):
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         arq = SimpleUploadedFile("m.xlsx", b"x", content_type="application/octet-stream")
         r = self.client.post(self.url, {"arquivo": arq, "data_inicio": "2026-02-01"})
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.context["form"].errors["arquivo"])
 
     def test_planilha_sem_colunas_mostra_erro_na_tela(self):
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         r = self.enviar("nome;serie\nMaria;1\n")
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.context["form"].errors["arquivo"])
 
-    def test_quem_nao_edita_alunos_recebe_403(self):
+    def test_quem_nao_gerencia_turmas_recebe_403(self):
+        # a importação de matrículas é da secretaria (e do administrador): orientador e gestor não
+        self.client.force_login(self.ori)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
         self.client.force_login(self.ges)
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.enviar("ra;turma\nRA001;1º ano A\n").status_code, 403)
@@ -201,7 +205,7 @@ class TelaImportacaoTests(BaseImportacao):
 
     def test_exporta_so_os_alunos_na_turma_provisoria(self):
         matricular(self.joao, self.t1a, date(2026, 3, 1))
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         r = self.client.get(reverse("turmas:alunos_sem_turma"))
         corpo = r.content.decode("utf-8-sig")
         self.assertEqual(r["Content-Type"].split(";")[0], "text/csv")
@@ -210,7 +214,7 @@ class TelaImportacaoTests(BaseImportacao):
         self.assertNotIn("João Souza", corpo)
 
     def test_planilha_exportada_volta_como_entrada(self):
-        self.client.force_login(self.ori)
+        self.client.force_login(self.sec)
         exportada = self.client.get(reverse("turmas:alunos_sem_turma")).content.decode("utf-8-sig")
         linhas = exportada.strip().splitlines()
         linhas = [linhas[0]] + [l + "1º ano A" for l in linhas[1:]]

@@ -68,7 +68,7 @@ class Usuario(AbstractUser):
         Perfil.COORDENACAO: {"pode_autorizar_intervencoes", "pode_ver_indicadores", "pode_ver_conteudo_pedagogico"},
         Perfil.GESTOR: {"pode_ver_indicadores", "pode_ver_auditoria", "pode_ver_conteudo_pedagogico"},
         # RN-14: a secretaria NÃO vê o conteúdo de encontros, orientações e intervenções.
-        Perfil.SECRETARIA: {"pode_editar_alunos", "pode_importar_planilhas"},
+        Perfil.SECRETARIA: {"pode_editar_alunos", "pode_importar_planilhas", "pode_gerenciar_turmas"},
         Perfil.ANALISTA: {"pode_propor_intervencoes", "pode_ver_indicadores", "pode_exportar_dados",
                           "pode_ver_conteudo_pedagogico"},
         Perfil.ALUNO: {"pode_responder_questionarios"},

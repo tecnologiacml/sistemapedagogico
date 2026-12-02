@@ -17,8 +17,8 @@ from apps.alunos.models import Aluno
 S = ImportacaoLinha.Situacao
 
 
-# Quem pode importar vem do perfil do usuário (pode_importar), como as demais permissões do sistema.
-protegida = exige_permissao("pode_importar")
+# Quem pode importar vem do perfil do usuário (pode_importar_planilhas), como as demais permissões do sistema.
+protegida = exige_permissao("pode_importar_planilhas")
 
 
 def _atualizar_totais(imp):

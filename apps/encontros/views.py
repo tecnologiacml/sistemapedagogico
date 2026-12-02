@@ -22,6 +22,7 @@ from django.http import HttpResponse
 class EncontroListView(PerfilRequiredMixin, ListView):
     """Uma linha por aluno que já tem encontros."""
 
+    permissao = "pode_ver_conteudo_pedagogico"
     model = Aluno
     template_name = "encontros/encontro_list.html"
     context_object_name = "alunos"
@@ -52,6 +53,7 @@ class EncontroListView(PerfilRequiredMixin, ListView):
 class AlunoEncontrosView(PerfilRequiredMixin, DetailView):
     """Linha do tempo de encontros e combinados de um aluno (US-016 / US-023)."""
 
+    permissao = "pode_ver_conteudo_pedagogico"
     model = Aluno
     template_name = "encontros/aluno_encontros.html"
     context_object_name = "aluno"
@@ -80,6 +82,7 @@ class AlunoEncontrosView(PerfilRequiredMixin, DetailView):
 
 class EncontroDetailView(PerfilRequiredMixin, DetailView):
     model = Encontro
+    permissao = "pode_ver_conteudo_pedagogico"
 
 
 class EncontroCreateView(PerfilRequiredMixin, CreateView):
@@ -148,7 +151,7 @@ class BuscarAlunoView(PerfilRequiredMixin, View):
 class ExportarEncontrosView(PerfilRequiredMixin, View):
     """Planilha com todos os encontros: dado sensível, só para quem tem a permissão de exportar."""
 
-    permissao = "pode_exportar_encontros"
+    permissao = "pode_exportar_dados"
 
     def get(self, request):
         import openpyxl
@@ -223,7 +226,3 @@ class ExportarEncontrosView(PerfilRequiredMixin, View):
         )
         resposta["Content-Disposition"] = 'attachment; filename="encontros_registro_geral.xlsx"'
         return resposta
-
-    class EncontroDetailView(PerfilRequiredMixin, DetailView):
-     model = Encontro
-     permissao = "pode_ver_conteudo_pedagogico"
