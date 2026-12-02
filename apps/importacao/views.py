@@ -1,19 +1,18 @@
 import csv
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, permission_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from apps.alunos.models import Aluno
+from apps.usuarios.mixins import exige_permissao
 from datetime import date
 
 from . import services
 from .forms import UploadCSVForm
 from .models import Importacao, ImportacaoLinha
 
-PERMISSAO = "importacao.importar_alunos"
 S = ImportacaoLinha.Situacao
 
 # Campos que a tela de edição da prévia envia. Do responsável pedagógico guardamos só o nome.
@@ -26,8 +25,8 @@ CAMPOS_EDITAVEIS = [
 ]
 
 
-def protegida(view):
-    return login_required(permission_required(PERMISSAO, raise_exception=True)(view))
+# Quem pode importar vem do perfil do usuário (pode_importar), como as demais permissões do sistema.
+protegida = exige_permissao("pode_importar")
 
 
 def calcular_idade(data_nascimento):

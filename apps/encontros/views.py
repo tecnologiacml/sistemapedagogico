@@ -145,7 +145,11 @@ class BuscarAlunoView(PerfilRequiredMixin, View):
 
 
 
-class ExportarEncontrosView(LoginRequiredMixin, View):
+class ExportarEncontrosView(PerfilRequiredMixin, View):
+    """Planilha com todos os encontros: dado sensível, só para quem tem a permissão de exportar."""
+
+    permissao = "pode_exportar_encontros"
+
     def get(self, request):
         import openpyxl
 

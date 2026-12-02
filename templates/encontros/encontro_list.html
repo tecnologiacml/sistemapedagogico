@@ -1,29 +1,35 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Encontros · Sistema Pedagógico{% endblock %}
 
 {% block conteudo %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="mb-0">Encontros</h1>
   <div class="d-flex flex-wrap gap-2">
-    {% if perms.importacao.importar_alunos %}
+    {% if user.pode_importar %}
     <a class="btn btn-outline-secondary" href="{% url 'importacao:importar_encontros' %}">
       Importar encontros
     </a>
     {% endif %}
+    {% if user.pode_exportar_encontros %}
     <a class="btn btn-outline-secondary" href="{% url 'encontros:exportar' %}">
       Exportar encontros
     </a>
+    {% endif %}
+    {% if user.pode_editar_encontros %}
     <a class="btn btn-primary" href="{% url 'encontros:criar' %}">
       Novo encontro
     </a>
+    {% endif %}
   </div>
 </div>
 
-<form method="get" class="input-group mb-3">
+<form method="get" class="input-group mb-3" data-busca-ao-vivo="#resultados">
   <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por nome ou RA">
   <button class="btn btn-outline-secondary" type="submit">Buscar</button>
 </form>
 
+<div id="resultados" aria-live="polite">
 <div class="table-responsive">
   <table class="table table-hover align-middle bg-white mb-0">
     <thead>
@@ -64,4 +70,6 @@
   </ul>
 </nav>
 {% endif %}
+</div>
+<script defer src="{% static 'js/busca_ao_vivo.js' %}"></script>
 {% endblock %}

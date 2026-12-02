@@ -32,7 +32,7 @@ class EncontroTests(TestCase):
     def test_orientador_cria_primeiro_encontro(self):
         self.client.force_login(self.orient)
         r = self.client.post(reverse("encontros:criar"), self.dados())
-        self.assertRedirects(r, reverse("encontros:lista"))
+        self.assertRedirects(r, reverse("encontros:aluno", args=[self.aluno.pk]))
         e = Encontro.objects.get()
         self.assertEqual(e.numero, 1)
         self.assertEqual(e.combinados_anteriores, "primeiro")

@@ -9,20 +9,19 @@ from django.views.generic import (
 )
 
 from apps.turmas.models import AnoLetivo, Matricula, Serie, Turma, Unidade
+from apps.usuarios.mixins import PerfilRequiredMixin
 
 from .forms import AlunoForm, ResponsavelForm
 from .models import Aluno
 from .validators import somente_digitos
 
 
-class PodeEditarMixin(LoginRequiredMixin, UserPassesTestMixin):
-    def test_func(self):
-        return self.request.user.pode_editar_alunos
+class PodeEditarMixin(PerfilRequiredMixin):
+    permissao = "pode_editar_alunos"
 
 
-class PodeExcluirMixin(LoginRequiredMixin, UserPassesTestMixin):
-    def test_func(self):
-        return self.request.user.pode_excluir_alunos
+class PodeExcluirMixin(PerfilRequiredMixin):
+    permissao = "pode_excluir_alunos"
 
 
 class AlunoListView(LoginRequiredMixin, ListView):
