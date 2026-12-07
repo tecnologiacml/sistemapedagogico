@@ -1,0 +1,7 @@
+Olá, {{ user.get_username }}!
+
+Recebemos um pedido para redefinir a sua senha. Clique no link abaixo:
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+O link vale por 1 hora. Se você não fez esse pedido, ignore este e-mail.

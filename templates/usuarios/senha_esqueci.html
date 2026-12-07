@@ -1,0 +1,14 @@
+{% extends "usuarios/senha_base.html" %}
+{% block titulo %}Esqueci minha senha{% endblock %}
+{% block conteudo %}
+<h3>Esqueci minha senha</h3>
+<p class="text-muted">Informe o e-mail cadastrado e enviaremos um link para criar uma nova senha.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit" class="btn btn-primary">Enviar link</button>
+</form>
+<div class="text-center mt-3">
+  <a href="{% url 'login' %}" class="small text-decoration-none">Voltar ao login</a>
+</div>
+{% endblock %}

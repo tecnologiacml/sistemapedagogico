@@ -1,0 +1,7 @@
+{% extends "usuarios/senha_base.html" %}
+{% block titulo %}Senha alterada{% endblock %}
+{% block conteudo %}
+<h3>Senha alterada!</h3>
+<p>Agora você já pode entrar com a nova senha.</p>
+<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+{% endblock %}

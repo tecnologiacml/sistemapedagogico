@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block layout %}
+<style>
+  .senha-wrap { display: flex; min-height: 100vh; }
+  .senha-lado {
+    flex: 1;
+    background: linear-gradient(180deg, #7a0a14 0%, #4f0710 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 2rem; text-align: center; color: #fff;
+  }
+  .senha-lado img { max-width: 320px; width: 80%; }
+  .senha-lado p { font-family: 'Playfair Display', serif; font-style: italic; margin-top: 1rem; }
+  .senha-form {
+    flex: 1; background: #faf7f6;
+    display: flex; align-items: center; justify-content: center;
+    padding: 2rem;
+  }
+  .senha-form .caixa { width: 100%; max-width: 420px; }
+  .senha-form h3 { font-family: 'Playfair Display', serif; }
+  .senha-form input[type=text],
+  .senha-form input[type=email],
+  .senha-form input[type=password] {
+    width: 100%; padding: .7rem .9rem;
+    border: 1px solid #ced4da; border-radius: .5rem;
+  }
+  .senha-form .btn-primary { background: #7a0a14; border-color: #7a0a14; width: 100%; padding: .7rem; }
+  .senha-form .btn-primary:hover { background: #5f0810; border-color: #5f0810; }
+  .senha-form a { color: #7a0a14; }
+  @media (max-width: 768px) { .senha-lado { display: none; } }
+</style>
+
+<div class="senha-wrap">
+  <div class="senha-lado">
+    <img src="{% static 'img/logo-branco.png' %}" alt="Colégio Monteiro Lobato">
+    <p>Juntos por uma educação ainda mais completa.</p>
+  </div>
+  <div class="senha-form">
+    <div class="caixa">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+      {% block conteudo %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

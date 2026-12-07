@@ -1,0 +1,7 @@
+{% extends "usuarios/senha_base.html" %}
+{% block titulo %}Verifique seu e-mail{% endblock %}
+{% block conteudo %}
+<h3>Verifique seu e-mail</h3>
+<p>Se existir uma conta com esse e-mail, você receberá um link para redefinir a senha.</p>
+<a href="{% url 'login' %}">Voltar ao login</a>
+{% endblock %}

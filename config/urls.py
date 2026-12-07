@@ -13,4 +13,23 @@ urlpatterns = [
     path("usuarios/", include("apps.usuarios.urls")),
     path("turmas/", include("apps.turmas.urls")),
     path("", InicioView.as_view(), name="home"),
+    path("senha/esqueci/", auth_views.PasswordResetView.as_view(
+    template_name="usuarios/senha_esqueci.html",
+    email_template_name="usuarios/email_redefinir_senha.txt",
+    subject_template_name="usuarios/email_redefinir_assunto.txt",
+    success_url="/senha/esqueci/enviado/",
+), name="password_reset"),
+
+path("senha/esqueci/enviado/", auth_views.PasswordResetDoneView.as_view(
+    template_name="usuarios/senha_enviado.html",
+), name="password_reset_done"),
+
+path("senha/redefinir/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(
+    template_name="usuarios/senha_redefinir.html",
+    success_url="/senha/redefinir/concluido/",
+), name="password_reset_confirm"),
+
+path("senha/redefinir/concluido/", auth_views.PasswordResetCompleteView.as_view(
+    template_name="usuarios/senha_concluido.html",
+), name="password_reset_complete"),
 ]

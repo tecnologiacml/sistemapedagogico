@@ -1,0 +1,16 @@
+{% extends "usuarios/senha_base.html" %}
+{% block titulo %}Nova senha{% endblock %}
+{% block conteudo %}
+{% if validlink %}
+  <h3>Nova senha</h3>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Salvar nova senha</button>
+  </form>
+{% else %}
+  <h3>Link inválido</h3>
+  <p>Este link é inválido ou expirou.</p>
+  <a href="{% url 'password_reset' %}">Solicitar um novo link</a>
+{% endif %}
+{% endblock %}
