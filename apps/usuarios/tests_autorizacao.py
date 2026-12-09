@@ -22,7 +22,8 @@ P = Usuario.Perfil
 SENHA = "Senha#Forte2026x"
 
 # Rotas abertas a qualquer pessoa, mesmo sem login.
-PUBLICAS = {"login", "logout"}
+PUBLICAS = {"login", "logout", "password_reset", "password_reset_done",
+            "password_reset_confirm", "password_reset_complete"}
 
 
 def _admin_ou_auditor(u):
@@ -70,6 +71,16 @@ EXIGE = {
     "usuarios:editar": "pode_gerenciar_usuarios",
     "usuarios:auditoria": _admin_ou_auditor,
     "usuarios:senha": None,  # trocar a própria senha: qualquer pessoa logada
+    # Intervenções (RN-14 e RN-15): propor, autorizar e aplicar são papéis diferentes.
+    "intervencoes:listar": lambda u: u.pode_ver_conteudo_pedagogico
+    and (u.pode_propor_intervencoes or u.pode_autorizar_intervencoes),
+    "intervencoes:nova": lambda u: u.pode_ver_conteudo_pedagogico and u.pode_propor_intervencoes,
+    "intervencoes:propor": lambda u: u.pode_ver_conteudo_pedagogico and u.pode_propor_intervencoes,
+    "intervencoes:fila": "pode_autorizar_intervencoes",
+    "intervencoes:autorizar": "pode_autorizar_intervencoes",
+    "intervencoes:devolver": "pode_autorizar_intervencoes",
+    "intervencoes:minhas": "eh_tutor",
+    "intervencoes:aplicar": "eh_tutor",
 }
 
 

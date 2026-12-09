@@ -182,6 +182,10 @@ class Usuario(AbstractUser):
     def pode_responder_questionarios(self):
         return self.tem_funcionalidade("pode_responder_questionarios")
 
+    @property
+    def eh_tutor(self):
+        """Tutor educacional = orientador com acesso ao conteúdo pedagógico (RN-14)."""
+        return self.tem_perfil(self.Perfil.ORIENTADOR) and self.pode_ver_conteudo_pedagogico
 
     @property
     def pode_gerenciar_turmas(self):

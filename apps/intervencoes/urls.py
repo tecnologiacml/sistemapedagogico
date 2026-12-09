@@ -11,4 +11,6 @@ urlpatterns = [
     path("fila/", views.fila_autorizacao, name="fila"),
     path("<int:pk>/autorizar/", views.autorizar_intervencao, name="autorizar"),
     path("<int:pk>/devolver/", views.devolver_intervencao, name="devolver"),
+    path("minhas/", views.minhas_intervencoes, name="minhas"),
+    path("<int:pk>/aplicar/", views.registrar_aplicacao, name="aplicar"),
 ]

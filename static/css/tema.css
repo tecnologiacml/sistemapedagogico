@@ -158,3 +158,31 @@ h1, h2, .fonte-titulo { font-family: "Playfair Display", Georgia, serif; color: 
 .chips span { display: inline-block; padding: .4rem 1rem; border: 1px solid #dee2e6; border-radius: 999px; cursor: pointer; color: var(--ml-cinza); }
 .chips input:checked + span { background: var(--ml-rosa); border-color: var(--ml-vinho); color: var(--ml-vinho); font-weight: 600; }
 .seg.desativado { opacity: .5; pointer-events: none; }
+
+
+/* ---------- Ajuste visual: fundo branco e fonte única ---------- */
+:root {
+  /* Para trocar a fonte do sistema inteiro, mude só esta linha */
+  --ml-fonte: "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --ml-bg: #ffffff;
+  --ml-rosa: #ffffff;          /* antes rosado: agora branco */
+  --ml-rosa-forte: #e3e3e3;    /* bordas em cinza neutro */
+}
+
+body { font-family: var(--ml-fonte); background: #fff; }
+h1, h2, h3, h4, h5, h6, .fonte-titulo, .ml-citacao,
+.ml-login .lado-marca p { font-family: var(--ml-fonte); }
+h1, h2 { font-weight: 600; }
+.ml-login .lado-marca p { font-style: normal; }
+
+/* Partes que eram rosadas ou translúcidas, agora brancas */
+.ml-topbar { background: #fff; backdrop-filter: none; border-bottom: 1px solid var(--ml-rosa-forte); }
+.ml-citacao { background: #fff; }
+.ml-card .icone { background: #fff; border: 1px solid var(--ml-rosa-forte); }
+.bg-light { background: #fff !important; border: 1px solid var(--ml-rosa-forte); }
+.table { --bs-table-striped-bg: #fff; }
+
+/* Sombras neutras (sem tom de vinho) e trilho da barra de progresso visível */
+.ml-hero, .ml-card, .ml-painel, .enc-secao, .card { box-shadow: 0 1px 6px rgba(0, 0, 0, .08) !important; }
+.ml-barra { background: #e9e9e9; }
+.enc-resultados button:hover, .enc-resultados button:focus { background: #f3f3f3; }

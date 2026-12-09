@@ -8,17 +8,18 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseNotAllowed
 
 from apps.alunos.models import Aluno
 
-from .forms import DevolucaoForm, IntervencaoForm, tutores
+from .forms import AplicacaoForm, DevolucaoForm, IntervencaoForm, tutores
 from .models import Intervencao
 
 
 def _negar(request):
-    """Sem permissão: volta ao início com um aviso."""
-    messages.warning(request, "Você não tem acesso a esta página.")
-    return redirect("home")
+    """Sem permissão: 403, igual ao restante do sistema (RNF-002)."""
+    raise PermissionDenied
 
 
 def _pode_propor(user):
@@ -200,11 +201,13 @@ def fila_autorizacao(request):
 
 
 @login_required
-@require_POST
 def autorizar_intervencao(request, pk):
 
     if not request.user.pode_autorizar_intervencoes:
         return _negar(request)
+
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
 
     i = get_object_or_404(
         Intervencao,
@@ -259,3 +262,65 @@ def devolver_intervencao(request, pk):
             "intervencao": i,
         },
     )
+
+# ---------- US-053: aplicação (tutor) ----------
+
+APLICAVEIS = [Intervencao.Situacao.AUTORIZADA, Intervencao.Situacao.ADIADA]
+VISIVEIS_AO_TUTOR = APLICAVEIS + [
+    Intervencao.Situacao.APLICADA,
+    Intervencao.Situacao.NAO_REALIZADA,
+]
+
+
+def _eh_tutor(user):
+    return user.eh_tutor
+
+
+@login_required
+def minhas_intervencoes(request):
+    """O tutor vê só as intervenções AUTORIZADAS atribuídas a ele (RN-15)."""
+    if not _eh_tutor(request.user):
+        return _negar(request)
+
+    qs = (
+        Intervencao.objects.filter(
+            tutor=request.user, situacao__in=VISIVEIS_AO_TUTOR
+        )
+        .select_related("estudante", "analista")
+        .order_by("data_prevista")
+    )
+
+    return render(
+        request,
+        "intervencoes/minhas.html",
+        {
+            "pendentes": qs.filter(situacao__in=APLICAVEIS),
+            "registradas": qs.exclude(situacao__in=APLICAVEIS),
+            "form": AplicacaoForm(),
+        },
+    )
+
+
+@login_required
+def registrar_aplicacao(request, pk):
+    if not _eh_tutor(request.user):
+        return _negar(request)
+
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    # Só a intervenção autorizada (ou adiada) e atribuída a este tutor.
+    i = get_object_or_404(
+        Intervencao, pk=pk, tutor=request.user, situacao__in=APLICAVEIS
+    )
+
+    form = AplicacaoForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Escolha uma situação válida.")
+        return redirect("intervencoes:minhas")
+
+    i.situacao = form.cleaned_data["situacao"]
+    i.save(update_fields=["situacao"])
+
+    messages.success(request, "Aplicação registrada.")
+    return _voltar(request, "intervencoes:minhas")
