@@ -21,8 +21,12 @@
       {% if user.pode_ver_conteudo_pedagogico %}
       <li><a href="{% url 'encontros:lista' %}" class="{% if request.resolver_match.namespace == 'encontros' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'encontros' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="encontros" %}Encontros</a></li>
       {% endif %}
-      {# Dashboards e Relatórios: ativar quando os módulos existirem #}
+      {# Intervenções (US-026 e US-052): RN-14 + perfil que propõe ou autoriza #}
+      {% if user.pode_ver_conteudo_pedagogico and user.pode_propor_intervencoes or user.pode_ver_conteudo_pedagogico and user.pode_autorizar_intervencoes %}
+      <li><a href="{% url 'intervencoes:listar' %}" class="{% if request.resolver_match.namespace == 'intervencoes' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'intervencoes' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="relatorios" %}Intervenções</a></li>
+      {% endif %}
       <li><a href="{% url 'turmas:lista' %}" class="{% if request.resolver_match.namespace == 'turmas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'turmas' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="turmas" %}Turmas</a></li>
+      {# Dashboards e Relatórios: ativar quando os módulos existirem #}
       {% if user.pode_ver_indicadores %}
       <li><a href="#" class="disabled" aria-disabled="true" title="Em breve">{% include "_icones.html" with nome="grafico" %}Dashboards</a></li>
       <li><a href="#" class="disabled" aria-disabled="true" title="Em breve">{% include "_icones.html" with nome="relatorios" %}Relatórios</a></li>

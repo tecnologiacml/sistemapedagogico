@@ -3,7 +3,8 @@
 {% block conteudo %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">{{ object.nome }}</h1>
-  <div>
+    <div>
+    {% if user.pode_propor_intervencoes and user.pode_ver_conteudo_pedagogico %}<a class="btn btn-outline-primary" href="{% url 'intervencoes:propor' object.pk %}">Propor intervenção</a>{% endif %}
     {% if user.pode_editar_alunos %}<a class="btn btn-primary" href="{% url 'alunos:editar' object.pk %}">Editar</a>{% endif %}
     {% if user.pode_excluir_alunos %}<button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalExcluir">Excluir</button>{% endif %}
   </div>

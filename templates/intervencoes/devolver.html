@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Devolver intervenção · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-3">Devolver intervenção</h1>
+
+<div class="card" style="max-width: 640px;">
+  <div class="card-body">
+    <p class="mb-1"><strong>Estudante:</strong> {{ intervencao.estudante.nome }}</p>
+    <p class="mb-3" style="white-space: pre-wrap;"><strong>Descrição:</strong> {{ intervencao.descricao }}</p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.motivo.id_for_label }}">{{ form.motivo.label }}</label>
+        {{ form.motivo }}
+        {% for erro in form.motivo.errors %}
+          <div class="text-danger small">{{ erro }}</div>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-danger">Devolver ao analista</button>
+      <a href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'intervencoes:fila' %}{% endif %}" class="btn btn-link">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

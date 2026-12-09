@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Nova intervenção · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-3">Nova intervenção</h1>
+
+<div class="card" style="max-width: 640px;">
+  <div class="card-body">
+    <form method="get">
+      <div class="mb-3">
+        <label class="form-label" for="aluno">Escolha o estudante</label>
+        <select name="aluno" id="aluno" class="form-select" required>
+          <option value="">Selecione...</option>
+          {% for a in alunos %}
+            <option value="{{ a.pk }}">{{ a.nome }}{% if a.ra %} · R.A. {{ a.ra }}{% endif %}{% if a.serie %} · {{ a.serie }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Continuar</button>
+      <a href="{% url 'intervencoes:listar' %}" class="btn btn-link">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

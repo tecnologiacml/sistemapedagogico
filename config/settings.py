@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'apps.encontros',
     'apps.importacao',
     'apps.turmas',
+    "apps.intervencoes",
 ]
 
 # Encerra a sessão após 1 hora sem usar o sistema
@@ -118,6 +119,7 @@ if 'test' in sys.argv:
         'alunos': None,
         'encontros': None,
         'importacao': None,
+        'intervencoes': None,
     }
 
 

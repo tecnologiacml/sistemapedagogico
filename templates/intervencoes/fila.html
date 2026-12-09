@@ -1,0 +1,112 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+Aguardando decisão · Sistema Pedagógico
+{% endblock %}
+
+{% block conteudo %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+
+    <h1 class="h3 mb-0">
+        Intervenções aguardando decisão
+    </h1>
+
+    <a
+        href="{% url 'intervencoes:listar' %}"
+        class="btn btn-outline-primary btn-sm"
+    >
+        Ver todas
+    </a>
+
+</div>
+
+<div class="table-responsive">
+
+    <table class="table table-hover align-middle">
+
+        <thead>
+            <tr>
+                <th>Estudante</th>
+                <th>Tutor</th>
+                <th>Data prevista</th>
+                <th>Descrição</th>
+                <th>Proposta por</th>
+                <th class="text-end">Ações</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for i in intervencoes %}
+
+                <tr>
+
+                    <td>{{ i.estudante.nome }}</td>
+
+                    <td>
+                        {{ i.tutor.get_full_name|default:i.tutor.username }}
+                    </td>
+
+                    <td>
+                        {{ i.data_prevista|date:"d/m/Y" }}
+                    </td>
+
+                    <td>
+                        {{ i.descricao|truncatechars:120 }}
+                    </td>
+
+                    <td>
+                        {{ i.analista.get_full_name|default:i.analista.username }}
+                    </td>
+
+                    <td class="text-end text-nowrap">
+
+                        <form
+                            method="post"
+                            action="{% url 'intervencoes:autorizar' i.pk %}"
+                            class="d-inline"
+                        >
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                class="btn btn-success btn-sm"
+                            >
+                                Autorizar
+                            </button>
+
+                        </form>
+
+                        <a
+                            href="{% url 'intervencoes:devolver' i.pk %}"
+                            class="btn btn-outline-danger btn-sm"
+                        >
+                            Devolver
+                        </a>
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+                    <td
+                        colspan="6"
+                        class="text-center text-muted py-4"
+                    >
+                        Nenhuma intervenção aguardando decisão.
+                    </td>
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}

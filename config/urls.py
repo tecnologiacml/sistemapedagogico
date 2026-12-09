@@ -32,4 +32,6 @@ path("senha/redefinir/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as
 path("senha/redefinir/concluido/", auth_views.PasswordResetCompleteView.as_view(
     template_name="usuarios/senha_concluido.html",
 ), name="password_reset_complete"),
+
+path("intervencoes/", include("apps.intervencoes.urls")),
 ]
