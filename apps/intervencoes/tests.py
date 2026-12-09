@@ -42,7 +42,7 @@ class IntervencaoTests(TestCase):
         for u in (self.tutor, self.secretaria, self.coord):
             self.client.force_login(u)
             r = self.client.get(reverse("intervencoes:nova"))
-            self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+            self.assertEqual(r.status_code, 403)
 
     def _criar(self, **extra):
         base = dict(
@@ -71,13 +71,13 @@ class IntervencaoTests(TestCase):
         for u in (self.tutor, self.secretaria, self.coord):
             self.client.force_login(u)
             r = self.client.post(self.url, self.dados)
-            self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+            self.assertEqual(r.status_code, 403)
         self.assertEqual(Intervencao.objects.count(), 0)
 
     def test_secretaria_nao_lista_intervencoes(self):
         self.client.force_login(self.secretaria)
         r = self.client.get(reverse("intervencoes:listar"))
-        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+        self.assertEqual(r.status_code, 403)
 
     def test_sem_login_vai_para_o_login(self):
         for url in (
@@ -139,7 +139,7 @@ class IntervencaoTests(TestCase):
         for u in (self.analista, self.tutor, self.secretaria):
             self.client.force_login(u)
             r = self.client.post(reverse("intervencoes:autorizar", args=[i.pk]))
-            self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+            self.assertEqual(r.status_code, 403)
         i.refresh_from_db()
         self.assertEqual(i.situacao, Intervencao.Situacao.PROPOSTA)
 

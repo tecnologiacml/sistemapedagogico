@@ -47,3 +47,11 @@ class DevolucaoForm(forms.Form):
         min_length=5,
         error_messages={"required": "Informe o motivo da devolução."},
     )
+
+class AplicacaoForm(forms.Form):
+    SITUACOES = [
+        (Intervencao.Situacao.APLICADA, "Aplicada"),
+        (Intervencao.Situacao.ADIADA, "Adiada"),
+        (Intervencao.Situacao.NAO_REALIZADA, "Não realizada"),
+    ]
+    situacao = forms.ChoiceField(label="Situação da aplicação", choices=SITUACOES)

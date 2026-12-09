@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulo %}Minhas intervenções · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-3">Minhas intervenções</h1>
+
+<h2 class="h5 mb-2">A aplicar</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Estudante</th>
+        <th>Data prevista</th>
+        <th>Situação</th>
+        <th>Proposta por</th>
+        <th class="text-end">Registrar aplicação</th>
+      </tr>
+    </thead>
+    {% for i in pendentes %}
+    <tbody>
+      <tr>
+        <td>{{ i.estudante.nome }}</td>
+        <td>{{ i.data_prevista|date:"d/m/Y" }}</td>
+        <td>{{ i.get_situacao_display }}</td>
+        <td>{{ i.analista.get_full_name|default:i.analista.username }}</td>
+        <td class="text-end">
+          <form method="post" action="{% url 'intervencoes:aplicar' i.pk %}" class="d-inline-flex gap-2 justify-content-end">
+            {% csrf_token %}
+            <select name="situacao" class="form-select form-select-sm" aria-label="Situação da aplicação" required>
+              {% for valor, nome in form.fields.situacao.choices %}
+                <option value="{{ valor }}">{{ nome }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
+          </form>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="5" class="text-muted small border-0 pt-0">{{ i.descricao|truncatechars:200 }}</td>
+      </tr>
+    </tbody>
+    {% empty %}
+    <tbody>
+      <tr><td colspan="5" class="text-center text-muted py-4">Nenhuma intervenção autorizada para você no momento.</td></tr>
+    </tbody>
+    {% endfor %}
+  </table>
+</div>
+
+<h2 class="h5 mb-2">Já registradas</h2>
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr>
+        <th>Estudante</th>
+        <th>Data prevista</th>
+        <th>Situação</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i in registradas %}
+      <tr>
+        <td>{{ i.estudante.nome }}</td>
+        <td>{{ i.data_prevista|date:"d/m/Y" }}</td>
+        <td>{{ i.get_situacao_display }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3" class="text-center text-muted py-4">Nada registrado ainda.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
