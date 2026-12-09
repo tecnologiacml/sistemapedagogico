@@ -76,9 +76,21 @@ class AlunoEncontrosView(PerfilRequiredMixin, DetailView):
             ordem = "desc"
             encontros = encontros.order_by("-data", "-numero")
 
-        ctx.update({"encontros": encontros, "de": de, "ate": ate, "ordem": ordem})
-        return ctx
+        C = Encontro.Combinados
+        resumo = self.object.encontros.aggregate(
+            total=Count("pk"),
+            realizou=Count("pk", filter=Q(combinados_anteriores=C.REALIZOU)),
+            parcial=Count("pk", filter=Q(combinados_anteriores=C.PARCIAL)),
+            nao_realizou=Count("pk", filter=Q(combinados_anteriores=C.NAO_REALIZOU)),
+            primeiro=Count("pk", filter=Q(combinados_anteriores=C.PRIMEIRO)),
+            nao_informado=Count("pk", filter=Q(combinados_anteriores="")),
+        )
 
+        ctx.update({
+            "encontros": encontros, "de": de, "ate": ate, "ordem": ordem,
+            "adesao": resumo,
+        })
+        return ctx
 
 class EncontroDetailView(PerfilRequiredMixin, DetailView):
     model = Encontro
