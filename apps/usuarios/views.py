@@ -4,7 +4,9 @@ from django.contrib.auth.views import PasswordChangeView
 from django.db import transaction
 from django.db.models import Q
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, ListView, UpdateView
+from django.db.models import ProtectedError, Q
+from django.shortcuts import redirect
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
 from .auditoria import dados_iniciais, diferencas, registrar, snapshot
 from .forms import SenhaForm, UsuarioCriarForm, UsuarioEditarForm
@@ -17,25 +19,30 @@ class _SoAdministrador(PerfilRequiredMixin):
     model = Usuario
     success_url = reverse_lazy("usuarios:lista")
 
-
 class UsuarioListView(_SoAdministrador, ListView):
     paginate_by = 20
 
-    def get_queryset(self):
-        qs = Usuario.objects.order_by("first_name", "username")
+    def _filtrar(self, qs):
         q = self.request.GET.get("q", "").strip()
         if q:
             qs = qs.filter(
                 Q(first_name__icontains=q) | Q(last_name__icontains=q)
                 | Q(username__icontains=q) | Q(email__icontains=q)
             )
-        return qs
+        return qs.order_by("first_name", "username")
+
+    def get_queryset(self):
+        return self._filtrar(Usuario.objects.filter(is_active=True))
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["q"] = self.request.GET.get("q", "").strip()
+        q = self.request.GET.get("q", "").strip()
+        inativos = self._filtrar(Usuario.objects.filter(is_active=False))
+        ctx["q"] = q
+        ctx["total_ativos"] = ctx["paginator"].count
+        ctx["inativos"] = inativos
+        ctx["total_inativos"] = inativos.count()
         return ctx
-
 
 class UsuarioCreateView(_SoAdministrador, CreateView):
     form_class = UsuarioCriarForm
@@ -78,6 +85,37 @@ class UsuarioUpdateView(_SoAdministrador, UpdateView):
             if form.cleaned_data.get("nova_senha"):
                 registrar(self.object, self.request.user, RegistroAuditoria.Acao.SENHA_REDEFINIDA)
         return resposta
+
+
+
+class UsuarioDeleteView(_SoAdministrador, DeleteView):
+    template_name = "usuarios/usuario_confirm_delete.html"
+
+    def get_queryset(self):
+        return (
+            Usuario.objects.filter(is_active=False, is_superuser=False)
+            .exclude(pk=self.request.user.pk)
+        )
+
+    def post(self, request, *args, **kwargs):
+        usuario = self.get_object()
+        nome = usuario.get_full_name() or usuario.username
+        try:
+            with transaction.atomic():
+                registrar(
+                    usuario, request.user, RegistroAuditoria.Acao.EXCLUIDO,
+                    dados_iniciais(snapshot(usuario)),
+                )
+                usuario.delete()
+        except ProtectedError:
+            messages.error(
+                request,
+                f"{nome} tem registros ligados a ela no sistema e não pode ser excluída. "
+                "Mantenha a conta inativa.",
+            )
+            return redirect(self.success_url)
+        messages.success(request, f"Usuário {nome} excluído. O histórico de alterações foi mantido.")
+        return redirect(self.success_url)        
 
 
 class AuditoriaListView(PerfilRequiredMixin, ListView):

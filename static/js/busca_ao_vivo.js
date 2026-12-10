@@ -30,7 +30,14 @@
         if (!novo) throw new Error("sem resultados");
         if (meu < ultimoAplicado) return; // resposta velha chegou atrasada: ignora
         ultimoAplicado = meu;
+                var abertos = Array.prototype.map.call(
+          alvo.querySelectorAll("details[open][id]"), function (d) { return d.id; }
+        );
         alvo.innerHTML = novo.innerHTML;
+        abertos.forEach(function (id) {
+          var d = alvo.querySelector("#" + id);
+          if (d) d.open = true;
+        });
         window.history.replaceState(null, "", url);
       })
       .catch(function () {

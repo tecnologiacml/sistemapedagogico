@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir usuário · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-3">Excluir usuário</h1>
+<div class="card card-body" style="max-width: 560px">
+  <p>Tem certeza que deseja excluir <strong>{{ object.get_full_name|default:object.username }}</strong> ({{ object.username }})?</p>
+  <p class="small text-muted">O histórico de alterações dessa conta continua disponível. Já a conta e o acesso são apagados e não dá para desfazer. Se for só para tirar o acesso, deixe como inativo.</p>
+  <form method="post" class="d-flex gap-2">
+    {% csrf_token %}
+    <button class="btn btn-danger">Excluir definitivamente</button>
+    <a class="btn btn-outline-secondary" href="{% url 'usuarios:lista' %}?situacao=inativos">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

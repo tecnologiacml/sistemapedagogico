@@ -215,6 +215,7 @@ class RegistroAuditoria(models.Model):
 
     class Acao(models.TextChoices):
         CRIADO = "criado", "Conta criada"
+        EXCLUIDO = "excluido", "Conta excluída"
         ALTERADO = "alterado", "Dados alterados"
         SENHA_REDEFINIDA = "senha_redefinida", "Senha redefinida pelo administrador"
         SENHA_ALTERADA = "senha_alterada", "Senha alterada pelo próprio usuário"
