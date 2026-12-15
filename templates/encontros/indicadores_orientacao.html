@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Indicadores de orientação · Sistema Pedagógico{% endblock %}
+
+{% block conteudo %}
+<h1 class="mb-1">Indicadores de orientação</h1>
+<p class="text-muted">
+  Execução do acompanhamento: encontros, adesão aos combinados e encaminhamentos. Unidade Centro.
+  Só números agregados; não representam diagnóstico automático.
+  <a href="{% url 'encontros:indicadores' %}">Ver indicadores de acompanhamento</a>
+</p>
+
+<form method="get" class="ml-painel mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-md-3"><label class="form-label" for="de">De</label>
+      <input type="date" id="de" name="de" class="form-control" value="{{ de|date:'Y-m-d' }}"></div>
+    <div class="col-12 col-md-3"><label class="form-label" for="ate">Até</label>
+      <input type="date" id="ate" name="ate" class="form-control" value="{{ ate|date:'Y-m-d' }}"></div>
+    <div class="col-12 col-md-3"><label class="form-label" for="serie">Série</label>
+      <select id="serie" name="serie" class="form-select">
+        <option value="">Todas</option>
+        {% for s in series %}<option value="{{ s }}" {% if s == serie %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select></div>
+    <div class="col-12 col-md-3 d-flex gap-2">
+      <button class="btn btn-primary" type="submit">Filtrar</button>
+      <a class="btn btn-outline-secondary" href="{% url 'encontros:indicadores_orientacao' %}">Limpar</a>
+    </div>
+  </div>
+</form>
+
+{% if ind.sem_dados %}
+<div class="ml-painel"><p class="text-muted mb-0">Nenhum encontro registrado para os filtros escolhidos.</p></div>
+{% else %}
+{% with g=ind.geral %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="ml-painel h-100"><div class="small text-muted">Encontros</div>
+    <div class="fs-2 fw-semibold">{{ g.total }}</div>
+    <div class="small text-muted">{{ g.presentes }} com presença</div></div></div>
+  <div class="col-6 col-lg-3"><div class="ml-painel h-100"><div class="small text-muted">Alunos atendidos</div>
+    <div class="fs-2 fw-semibold">{{ g.atendidos }}</div>
+    <div class="small {% if g.sem_atendimento %}text-danger{% else %}text-muted{% endif %}">{{ g.sem_atendimento }} sem atendimento (de {{ g.alunos }})</div></div></div>
+  <div class="col-6 col-lg-3"><div class="ml-painel h-100"><div class="small text-muted">Média por aluno atendido</div>
+    <div class="fs-2 fw-semibold">{% if g.media_por_aluno is not None %}{{ g.media_por_aluno|floatformat:1 }}{% else %}—{% endif %}</div>
+    <div class="small text-muted">encontros com presença</div></div></div>
+  <div class="col-6 col-lg-3"><div class="ml-painel h-100"><div class="small text-muted">Encaminhamentos</div>
+    <div class="fs-2 fw-semibold">{{ g.encaminhados }}</div>
+    <div class="small text-muted">encontros com encaminhamento</div></div></div>
+</div>
+
+<div class="ml-painel mb-3">
+  <h2>Adesão aos combinados</h2>
+  <p class="small text-muted">Cada situação ÷ combinados avaliados ({{ g.avaliados }}).</p>
+  <div class="d-flex justify-content-between small"><span>Realizou</span><span>{{ g.realizou }}{% if g.taxa_realizou is not None %} · {{ g.taxa_realizou|floatformat:1 }}%{% endif %}</span></div>
+  <div class="d-flex justify-content-between small"><span>Parcialmente</span><span>{{ g.parcial }}{% if g.taxa_parcial is not None %} · {{ g.taxa_parcial|floatformat:1 }}%{% endif %}</span></div>
+  <div class="d-flex justify-content-between small"><span>Não realizou</span><span>{{ g.nao_realizou }}{% if g.taxa_nao_realizou is not None %} · {{ g.taxa_nao_realizou|floatformat:1 }}%{% endif %}</span></div>
+  <p class="small text-muted mt-2 mb-0">Fora da conta: primeiros encontros ({{ g.primeiros }}) e situação não informada ({{ g.nao_informados }}). "Não informado" não é "Não realizou".</p>
+</div>
+
+{% include "encontros/_tabela_orientacao.html" with titulo="Por série" linhas=ind.por_serie campo="rotulo" cab="Série" %}
+{% include "encontros/_tabela_orientacao.html" with titulo="Por mês" linhas=ind.por_mes campo="mes" cab="Mês" %}
+{% endwith %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+<div class="ml-painel mb-3">
+  <h2>{{ titulo }}</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr>
+        <th>{{ cab }}</th><th class="text-end">Encontros</th><th class="text-end">Presença</th>
+        <th class="text-end">Realizou</th><th class="text-end">Parcial</th><th class="text-end">Não realizou</th>
+        <th class="text-end">Não informado*</th><th class="text-end">Encaminh.</th>
+      </tr></thead>
+      <tbody>
+      {% for l in linhas %}
+        <tr>
+          <td>{% if campo == "mes" %}{{ l.mes|date:"m/Y" }}{% else %}{{ l.rotulo }}{% endif %}</td>
+          <td class="text-end">{{ l.total }}</td>
+          <td class="text-end">{% if l.taxa_presenca is not None %}{{ l.taxa_presenca|floatformat:1 }}%{% else %}—{% endif %}</td>
+          <td class="text-end">{{ l.realizou }}{% if l.taxa_realizou is not None %} ({{ l.taxa_realizou|floatformat:1 }}%){% endif %}</td>
+          <td class="text-end">{{ l.parcial }}{% if l.taxa_parcial is not None %} ({{ l.taxa_parcial|floatformat:1 }}%){% endif %}</td>
+          <td class="text-end">{{ l.nao_realizou }}{% if l.taxa_nao_realizou is not None %} ({{ l.taxa_nao_realizou|floatformat:1 }}%){% endif %}</td>
+          <td class="text-end">{{ l.nao_informados }}</td>
+          <td class="text-end">{{ l.encaminhados }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small text-muted mt-2 mb-0">* Não entra no cálculo da adesão. Percentuais de adesão = situação ÷ combinados avaliados.</p>
+</div>
