@@ -19,6 +19,7 @@ from apps.usuarios.models import RegistroAuditoria
 from . import indicadores
 from .forms import EncontroForm
 from .models import Encontro
+from . import indicadores_orientacao
 
 
 class EncontroListView(PerfilRequiredMixin, ListView):
@@ -276,5 +277,26 @@ class IndicadoresAcompanhamentoView(PerfilRequiredMixin, TemplateView):
             "de": de, "ate": ate, "serie": serie,
             "series": Serie.objects.values_list("nome", flat=True),
             "ind": indicadores.calcular(de=de, ate=ate, serie=serie),
+        })
+        return ctx
+
+class IndicadoresOrientacaoView(PerfilRequiredMixin, TemplateView):
+    """US-036 · Indicadores de encontros, orientações e adesão (coordenação). Só agregados (RN-14)."""
+
+    permissao = "pode_ver_indicadores"
+    template_name = "encontros/indicadores_orientacao.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        de = parse_date(self.request.GET.get("de", ""))
+        ate = parse_date(self.request.GET.get("ate", ""))
+        if de and ate and de > ate:
+            messages.warning(self.request, "A data inicial era posterior à final; as datas foram invertidas.")
+            de, ate = ate, de
+        serie = self.request.GET.get("serie", "").strip()
+        ctx.update({
+            "de": de, "ate": ate, "serie": serie,
+            "series": Serie.objects.values_list("nome", flat=True),
+            "ind": indicadores_orientacao.calcular(de=de, ate=ate, serie=serie),
         })
         return ctx
