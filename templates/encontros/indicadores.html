@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block titulo %}Indicadores de acompanhamento · Sistema Pedagógico{% endblock %}
+
+{% block conteudo %}
+<h1 class="mb-1">Indicadores de acompanhamento</h1>
+<p class="text-muted">
+  Mostram onde agir e não representam diagnóstico automático. Só números agregados: nenhum registro individual aparece aqui.
+</p>
+
+<form method="get" class="ml-painel mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="de">De</label>
+      <input type="date" id="de" name="de" class="form-control" value="{{ de|date:'Y-m-d' }}">
+    </div>
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="ate">Até</label>
+      <input type="date" id="ate" name="ate" class="form-control" value="{{ ate|date:'Y-m-d' }}">
+    </div>
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="serie">Série</label>
+      <select id="serie" name="serie" class="form-select">
+        <option value="">Todas</option>
+        {% for s in series %}<option value="{{ s }}" {% if s == serie %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3 d-flex gap-2">
+      <button class="btn btn-primary" type="submit">Filtrar</button>
+      <a class="btn btn-outline-secondary" href="{% url 'encontros:indicadores' %}">Limpar</a>
+    </div>
+  </div>
+  <p class="small text-muted mt-3 mb-0">
+    O período vale para os encontros; a série vale para alunos e encontros, para comparar só dados compatíveis.
+  </p>
+</form>
+
+{% if ind.sem_dados %}
+<div class="ml-painel"><p class="text-muted mb-0">Nenhum encontro registrado para os filtros escolhidos.</p></div>
+{% endif %}
+
+<div class="row g-3">
+  {# 1. Cobertura #}
+  <div class="col-12 col-lg-6">
+    <div class="ml-painel h-100">
+      <h2>Cobertura do acompanhamento</h2>
+      <p class="small text-muted">Alunos com ao menos 1 encontro com presença ÷ total de alunos.</p>
+      {% if ind.cobertura.taxa is not None %}
+      <div class="fs-2 fw-semibold">{{ ind.cobertura.taxa|floatformat:1 }}%</div>
+      <div class="progress mb-2" role="progressbar" aria-label="Cobertura"><div class="progress-bar" style="width: {{ ind.cobertura.taxa|stringformat:'.1f' }}%"></div></div>
+      <div class="small">{{ ind.cobertura.atendidos }} de {{ ind.cobertura.total_alunos }} alunos atendidos</div>
+      <div class="small {% if ind.cobertura.sem_atendimento %}text-danger{% else %}text-muted{% endif %}">
+        {{ ind.cobertura.sem_atendimento }} aluno{{ ind.cobertura.sem_atendimento|pluralize }} sem atendimento
+      </div>
+      {% else %}<p class="text-muted mb-0">Sem alunos cadastrados para este filtro.</p>{% endif %}
+    </div>
+  </div>
+
+  {# 2. Frequência #}
+  <div class="col-12 col-lg-6">
+    <div class="ml-painel h-100">
+      <h2>Frequência nos encontros</h2>
+      <p class="small text-muted">Presenças ÷ encontros registrados.</p>
+      {% if ind.frequencia.taxa is not None %}
+      <div class="fs-2 fw-semibold">{{ ind.frequencia.taxa|floatformat:1 }}%</div>
+      <div class="progress mb-2" role="progressbar" aria-label="Frequência"><div class="progress-bar" style="width: {{ ind.frequencia.taxa|stringformat:'.1f' }}%"></div></div>
+      <div class="small">{{ ind.frequencia.presencas }} presença{{ ind.frequencia.presencas|pluralize }} em {{ ind.frequencia.total }} encontro{{ ind.frequencia.total|pluralize }}</div>
+      <div class="small text-muted">{{ ind.frequencia.ausencias }} ausência{{ ind.frequencia.ausencias|pluralize }}</div>
+      {% else %}<p class="text-muted mb-0">Nenhum encontro registrado.</p>{% endif %}
+    </div>
+  </div>
+
+  {# 3. Cumprimento dos combinados #}
+  <div class="col-12 col-lg-6">
+    <div class="ml-painel h-100">
+      <h2>Cumprimento dos combinados</h2>
+      <p class="small text-muted">Cada situação ÷ combinados avaliados.</p>
+      {% if ind.combinados.avaliados %}
+      {% for i in ind.combinados.itens %}
+      <div class="d-flex justify-content-between small"><span>{{ i.rotulo }}</span><span>{{ i.qtd }} · {{ i.taxa|floatformat:1 }}%</span></div>
+      <div class="progress mb-2" role="progressbar" aria-label="{{ i.rotulo }}"><div class="progress-bar bg-{{ i.cor }}" style="width: {{ i.taxa|stringformat:'.1f' }}%"></div></div>
+      {% endfor %}
+      <p class="small text-muted mb-0">{{ ind.combinados.avaliados }} combinado{{ ind.combinados.avaliados|pluralize }} avaliado{{ ind.combinados.avaliados|pluralize }}.</p>
+      {% else %}<p class="text-muted">Nenhum combinado avaliado.</p>{% endif %}
+      <p class="small text-muted mb-0">
+        Ficam de fora da conta: primeiros encontros ({{ ind.combinados.primeiros }}) e encontros sem a situação informada ({{ ind.combinados.nao_informados }}).
+        "Não informado" não é o mesmo que "Não realizou".
+      </p>
+    </div>
+  </div>
+
+  {# 5. Encaminhamentos #}
+  <div class="col-12 col-lg-6">
+    <div class="ml-painel h-100">
+      <h2>Encaminhamentos</h2>
+      <p class="small text-muted">Alunos encaminhados ÷ alunos atendidos.</p>
+      {% if ind.encaminhamentos.taxa is not None %}
+      <div class="fs-2 fw-semibold">{{ ind.encaminhamentos.taxa|floatformat:1 }}%</div>
+      <div class="small">{{ ind.encaminhamentos.encaminhados }} de {{ ind.encaminhamentos.atendidos }} alunos atendidos</div>
+      <ul class="small text-muted mb-0 mt-2">
+        {% for d in ind.encaminhamentos.por_destino %}<li>{{ d.rotulo }}: {{ d.qtd }} aluno{{ d.qtd|pluralize }}</li>{% endfor %}
+      </ul>
+      <p class="small text-muted mt-2 mb-0">Um aluno encaminhado a mais de um destino aparece em cada um, mas é contado uma vez no total.</p>
+      {% else %}<p class="text-muted mb-0">Nenhum aluno atendido para este filtro.</p>{% endif %}
+    </div>
+  </div>
+
+  {# 4. Principais dificuldades #}
+  <div class="col-12">
+    <div class="ml-painel">
+      <h2>Principais dificuldades</h2>
+      <p class="small text-muted">Encontros por tema ÷ encontros com presença. Um encontro pode ter mais de um tema, então a soma passa de 100%.</p>
+      {% if not ind.sem_dados %}
+      {% for d in ind.dificuldades %}
+      <div class="d-flex justify-content-between small"><span>{{ d.tema }}</span>
+        <span>{{ d.qtd }}{% if d.taxa is not None %} · {{ d.taxa|floatformat:1 }}%{% endif %}</span></div>
+      <div class="progress mb-2" role="progressbar" aria-label="{{ d.tema }}"><div class="progress-bar" style="width: {{ d.taxa|default:0|stringformat:'.1f' }}%"></div></div>
+      {% endfor %}
+      {% else %}<p class="text-muted mb-0">Nenhum encontro registrado.</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- <p class="small text-muted mt-3">Desempenho acadêmico (notas) entra quando o lançamento de notas estiver disponível.</p> -->
+{% endblock %}
