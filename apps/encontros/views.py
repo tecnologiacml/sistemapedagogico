@@ -1,22 +1,23 @@
 import io
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.db.models import Count, Max, Q
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView
-from django.utils.dateparse import parse_date 
 
 from apps.alunos.models import Aluno
-from apps.usuarios.mixins import PerfilRequiredMixin
 from apps.turmas.models import Serie
+from apps.usuarios.auditoria import registrar_evento
+from apps.usuarios.mixins import PerfilRequiredMixin
+from apps.usuarios.models import RegistroAuditoria
 
 from .forms import EncontroForm
 from .models import Encontro
-
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponse
 
 
 class EncontroListView(PerfilRequiredMixin, ListView):
@@ -92,6 +93,7 @@ class AlunoEncontrosView(PerfilRequiredMixin, DetailView):
         })
         return ctx
 
+
 class EncontroDetailView(PerfilRequiredMixin, DetailView):
     model = Encontro
     permissao = "pode_ver_conteudo_pedagogico"
@@ -111,7 +113,6 @@ class EncontroCreateView(PerfilRequiredMixin, CreateView):
             initial["aluno"] = aluno_id
         return initial
 
-     
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         aluno_id = ctx["form"]["aluno"].value()
@@ -127,9 +128,15 @@ class EncontroCreateView(PerfilRequiredMixin, CreateView):
         serie = self.request.POST.get("serie", "").strip()
         aluno = form.cleaned_data.get("aluno")
         if aluno and serie and not aluno.serie:
-         aluno.serie = serie
-         aluno.save(update_fields=["serie"])
-        return super().form_valid(form)
+            aluno.serie = serie
+            aluno.save(update_fields=["serie"])
+        with transaction.atomic():
+            resposta = super().form_valid(form)
+            registrar_evento(
+                self.request.user, RegistroAuditoria.Acao.ENCONTRO_CRIADO,
+                objeto=f"Encontro nº {self.object.numero} · aluno #{self.object.aluno_id}",
+            )
+        return resposta
 
     def get_success_url(self):
         return reverse("encontros:aluno", args=[self.object.aluno_id])
@@ -157,7 +164,6 @@ class BuscarAlunoView(PerfilRequiredMixin, View):
                 "ultimo_combinado": ultimo.combinados_proximo if ultimo else "",
             })
         return JsonResponse({"resultados": resultados})
-
 
 
 class ExportarEncontrosView(PerfilRequiredMixin, View):
@@ -197,7 +203,9 @@ class ExportarEncontrosView(PerfilRequiredMixin, View):
 
         qs = Encontro.objects.select_related("aluno").order_by("data", "aluno__nome", "numero")
 
+        total = 0
         for enc in qs:
+            total += 1
             duracao_txt = f"{enc.get_duracao_display()} min" if enc.duracao else ""
             plurall_txt = "" if enc.sabe_plurall is None else ("Sim" if enc.sabe_plurall else "Não")
             temas_txt = ", ".join(enc.temas or [])
@@ -231,6 +239,11 @@ class ExportarEncontrosView(PerfilRequiredMixin, View):
         buffer = io.BytesIO()
         wb.save(buffer)
         buffer.seek(0)
+
+        registrar_evento(
+            request.user, RegistroAuditoria.Acao.EXPORTADO,
+            objeto=f"Planilha de encontros · {total} registros",
+        )
 
         resposta = HttpResponse(
             buffer.getvalue(),

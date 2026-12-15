@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -12,14 +13,29 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseNotAllowed
 
 from apps.alunos.models import Aluno
+from apps.usuarios.auditoria import registrar_evento
+from apps.usuarios.mixins import registrar_acesso_negado
+from apps.usuarios.models import RegistroAuditoria
 
 from .forms import AplicacaoForm, DevolucaoForm, IntervencaoForm, tutores
 from .models import Intervencao
 
+A = RegistroAuditoria.Acao
+
 
 def _negar(request):
-    """Sem permissão: 403, igual ao restante do sistema (RNF-002)."""
+    """Sem permissão: 403, igual ao restante do sistema (RNF-002), com registro do acesso negado."""
+    registrar_acesso_negado(request)
     raise PermissionDenied
+
+
+def _objeto(i):
+    """Identificação da intervenção para o log: só números, sem dado pessoal."""
+    return f"Intervenção #{i.pk} · aluno #{i.estudante_id}"
+
+
+def _mudanca_situacao(antes, depois):
+    return [{"campo": "Situação", "antes": antes, "depois": depois}]
 
 
 def _pode_propor(user):
@@ -107,7 +123,9 @@ def propor_intervencao(request, aluno_id):
         intervencao.situacao = Intervencao.Situacao.PROPOSTA
         intervencao.unidade = estudante.unidade
 
-        intervencao.save()
+        with transaction.atomic():
+            intervencao.save()
+            registrar_evento(request.user, A.INTERV_PROPOSTA, objeto=_objeto(intervencao))
 
         messages.success(
             request,
@@ -215,12 +233,19 @@ def autorizar_intervencao(request, pk):
         situacao=Intervencao.Situacao.PROPOSTA,
     )
 
+    antes = i.get_situacao_display()
+
     i.situacao = Intervencao.Situacao.AUTORIZADA
     i.decidido_por = request.user
     i.decidido_em = timezone.now()
     i.motivo_devolucao = ""
 
-    i.save()
+    with transaction.atomic():
+        i.save()
+        registrar_evento(
+            request.user, A.INTERV_AUTORIZADA, objeto=_objeto(i),
+            alteracoes=_mudanca_situacao(antes, i.get_situacao_display()),
+        )
 
     messages.success(request, "Intervenção autorizada.")
 
@@ -243,12 +268,20 @@ def devolver_intervencao(request, pk):
 
     if request.method == "POST" and form.is_valid():
 
+        antes = i.get_situacao_display()
+
         i.situacao = Intervencao.Situacao.DEVOLVIDA
         i.motivo_devolucao = form.cleaned_data["motivo"]
         i.decidido_por = request.user
         i.decidido_em = timezone.now()
 
-        i.save()
+        # O motivo da devolução fica na própria intervenção; o log não o repete.
+        with transaction.atomic():
+            i.save()
+            registrar_evento(
+                request.user, A.INTERV_DEVOLVIDA, objeto=_objeto(i),
+                alteracoes=_mudanca_situacao(antes, i.get_situacao_display()),
+            )
 
         messages.success(request, "Intervenção devolvida ao analista.")
 
@@ -319,8 +352,15 @@ def registrar_aplicacao(request, pk):
         messages.error(request, "Escolha uma situação válida.")
         return redirect("intervencoes:minhas")
 
+    antes = i.get_situacao_display()
     i.situacao = form.cleaned_data["situacao"]
-    i.save(update_fields=["situacao"])
+
+    with transaction.atomic():
+        i.save(update_fields=["situacao"])
+        registrar_evento(
+            request.user, A.INTERV_APLICACAO, objeto=_objeto(i),
+            alteracoes=_mudanca_situacao(antes, i.get_situacao_display()),
+        )
 
     messages.success(request, "Aplicação registrada.")
     return _voltar(request, "intervencoes:minhas")

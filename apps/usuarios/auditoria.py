@@ -1,4 +1,4 @@
-"""Registro de auditoria das contas de usuário (US-003)."""
+"""Registro de auditoria: contas de usuário (US-003) e operações críticas (US-042)."""
 
 from .models import RegistroAuditoria, Usuario
 
@@ -45,6 +45,7 @@ def dados_iniciais(depois):
 
 
 def registrar(alvo, feito_por, acao, alteracoes=None):
+    """Evento sobre uma conta de usuário."""
     autor = feito_por if getattr(feito_por, "pk", None) else None
     return RegistroAuditoria.objects.create(
         alvo=alvo,
@@ -52,5 +53,25 @@ def registrar(alvo, feito_por, acao, alteracoes=None):
         feito_por=autor,
         feito_por_username=autor.username if autor else "",
         acao=acao,
+        alteracoes=alteracoes or [],
+    )
+
+
+def registrar_evento(feito_por, acao, objeto="", alteracoes=None,
+                     resultado=RegistroAuditoria.Resultado.SUCESSO, autor_texto=""):
+    """Evento que não é sobre uma conta (aluno, encontro, importação, exportação, acesso...).
+
+    `objeto` leva só identificadores (ex.: "Aluno #12"), nunca conteúdo pedagógico nem dado pessoal.
+    `autor_texto` é para quando não há usuário (ex.: tentativa de entrada que falhou).
+    """
+    autor = feito_por if getattr(feito_por, "pk", None) else None
+    return RegistroAuditoria.objects.create(
+        alvo=None,
+        alvo_username="",
+        objeto=objeto[:200],
+        feito_por=autor,
+        feito_por_username=(autor.username if autor else autor_texto)[:150],
+        acao=acao,
+        resultado=resultado,
         alteracoes=alteracoes or [],
     )

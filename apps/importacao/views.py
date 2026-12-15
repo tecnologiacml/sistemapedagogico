@@ -6,7 +6,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from apps.alunos.models import Aluno
+from apps.usuarios.auditoria import registrar_evento
 from apps.usuarios.mixins import exige_permissao
+from apps.usuarios.models import RegistroAuditoria
 from datetime import date
 
 from . import services
@@ -14,6 +16,7 @@ from .forms import UploadCSVForm
 from .models import Importacao, ImportacaoLinha
 
 S = ImportacaoLinha.Situacao
+ACAO = RegistroAuditoria.Acao
 
 # Campos que a tela de edição da prévia envia. Do responsável pedagógico guardamos só o nome.
 CAMPOS_EDITAVEIS = [
@@ -143,6 +146,7 @@ def previa(request, pk):
         # CANCELAR IMPORTAÇÃO
         if acao == "cancelar":
             services.cancelar(imp)
+            registrar_evento(request.user, ACAO.IMPORTACAO_CANCELADA, objeto=f"Importação #{imp.pk}")
             messages.info(request, "Importação cancelada. Nenhum aluno foi cadastrado.")
             return redirect("importacao:importar")
 
@@ -194,11 +198,17 @@ def previa(request, pk):
 
         # CONFIRMAR IMPORTAÇÃO (unidade é opcional: não bloqueia mais)
         if acao == "confirmar":
-            if not imp.linhas.filter(situacao=S.VALIDA).exists():
+            validas = imp.linhas.filter(situacao=S.VALIDA).count()
+            if not validas:
                 messages.error(request, "Não existem alunos válidos para importar.")
                 return redirect("importacao:previa", pk=imp.pk)
 
             services.confirmar(imp, request.user)
+            registrar_evento(
+                request.user, ACAO.IMPORTACAO_CONFIRMADA,
+                objeto=f"Importação #{imp.pk}",
+                alteracoes=[{"campo": "Alunos válidos importados", "antes": "", "depois": str(validas)}],
+            )
             return redirect("importacao:resultado", pk=imp.pk)
 
     # LISTA DE TODOS OS ALUNOS VÁLIDOS
@@ -263,11 +273,16 @@ def _csv_response(nome_arquivo):
 @protegida
 def erros_csv(request, pk):
     imp = get_object_or_404(Importacao, pk=pk)
+    linhas = list(imp.linhas.filter(situacao__in=[S.ERRO, S.REJEITADO]))
     resposta = _csv_response(f"importacao_{imp.pk}_rejeitadas.csv")
     escritor = csv.writer(resposta, delimiter=";")
     escritor.writerow(["Linha no arquivo", "Aluno", "R.A.", "Situação", "Motivo"])
-    for l in imp.linhas.filter(situacao__in=[S.ERRO, S.REJEITADO]):
+    for l in linhas:
         escritor.writerow([l.numero_linha, l.nome, l.ra, l.get_situacao_display(), l.motivo])
+    registrar_evento(
+        request.user, ACAO.EXPORTADO,
+        objeto=f"Linhas rejeitadas da importação #{imp.pk} · {len(linhas)} linhas",
+    )
     return resposta
 
 

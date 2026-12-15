@@ -2,11 +2,11 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import PasswordChangeView
 from django.db import transaction
-from django.db.models import Q
-from django.urls import reverse_lazy
 from django.db.models import ProtectedError, Q
 from django.shortcuts import redirect
+from django.urls import reverse_lazy
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.utils.dateparse import parse_date
 
 from .auditoria import dados_iniciais, diferencas, registrar, snapshot
 from .forms import SenhaForm, UsuarioCriarForm, UsuarioEditarForm
@@ -19,7 +19,10 @@ class _SoAdministrador(PerfilRequiredMixin):
     model = Usuario
     success_url = reverse_lazy("usuarios:lista")
 
+
 class UsuarioListView(_SoAdministrador, ListView):
+    """Lista os ativos (paginada); os inativos ficam numa seção recolhida."""
+
     paginate_by = 20
 
     def _filtrar(self, qs):
@@ -36,13 +39,13 @@ class UsuarioListView(_SoAdministrador, ListView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        q = self.request.GET.get("q", "").strip()
         inativos = self._filtrar(Usuario.objects.filter(is_active=False))
-        ctx["q"] = q
+        ctx["q"] = self.request.GET.get("q", "").strip()
         ctx["total_ativos"] = ctx["paginator"].count
         ctx["inativos"] = inativos
         ctx["total_inativos"] = inativos.count()
         return ctx
+
 
 class UsuarioCreateView(_SoAdministrador, CreateView):
     form_class = UsuarioCriarForm
@@ -87,8 +90,9 @@ class UsuarioUpdateView(_SoAdministrador, UpdateView):
         return resposta
 
 
-
 class UsuarioDeleteView(_SoAdministrador, DeleteView):
+    """Só exclui conta inativa, que não seja superusuário nem a própria pessoa logada."""
+
     template_name = "usuarios/usuario_confirm_delete.html"
 
     def get_queryset(self):
@@ -115,11 +119,11 @@ class UsuarioDeleteView(_SoAdministrador, DeleteView):
             )
             return redirect(self.success_url)
         messages.success(request, f"Usuário {nome} excluído. O histórico de alterações foi mantido.")
-        return redirect(self.success_url)        
+        return redirect(self.success_url)
 
 
 class AuditoriaListView(PerfilRequiredMixin, ListView):
-    """Histórico de alterações das contas. Administrador e gestor consultam."""
+    """Trilha de auditoria (US-042). Administrador e gestor pedagógico consultam; os demais recebem 403."""
 
     model = RegistroAuditoria
     template_name = "usuarios/auditoria_list.html"
@@ -129,6 +133,13 @@ class AuditoriaListView(PerfilRequiredMixin, ListView):
         u = self.request.user
         return u.pode_gerenciar_usuarios or u.pode_ver_auditoria
 
+    def _data(self, nome):
+        """Lê uma data (AAAA-MM-DD) da URL; valor inválido é ignorado."""
+        try:
+            return parse_date(self.request.GET.get(nome, "").strip())
+        except ValueError:
+            return None
+
     def get_queryset(self):
         qs = RegistroAuditoria.objects.select_related("alvo", "feito_por")
         usuario = self.request.GET.get("usuario", "")
@@ -136,14 +147,41 @@ class AuditoriaListView(PerfilRequiredMixin, ListView):
             qs = qs.filter(alvo_id=int(usuario))
         q = self.request.GET.get("q", "").strip()
         if q:
-            qs = qs.filter(Q(alvo_username__icontains=q) | Q(feito_por_username__icontains=q))
+            qs = qs.filter(
+                Q(alvo_username__icontains=q) | Q(feito_por_username__icontains=q)
+                | Q(objeto__icontains=q)
+            )
+        acao = self.request.GET.get("acao", "")
+        if acao in RegistroAuditoria.Acao.values:
+            qs = qs.filter(acao=acao)
+        resultado = self.request.GET.get("resultado", "")
+        if resultado in RegistroAuditoria.Resultado.values:
+            qs = qs.filter(resultado=resultado)
+        data_de = self._data("data_de")
+        if data_de:
+            qs = qs.filter(em__date__gte=data_de)
+        data_ate = self._data("data_ate")
+        if data_ate:
+            qs = qs.filter(em__date__lte=data_ate)
         return qs
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["q"] = self.request.GET.get("q", "").strip()
         usuario = self.request.GET.get("usuario", "")
+        data_de, data_ate = self._data("data_de"), self._data("data_ate")
+        ctx["q"] = self.request.GET.get("q", "").strip()
         ctx["usuario_sel"] = usuario if usuario.isdigit() else ""
+        ctx["acoes"] = RegistroAuditoria.Acao.choices
+        ctx["resultados"] = RegistroAuditoria.Resultado.choices
+        ctx["acao_sel"] = self.request.GET.get("acao", "")
+        ctx["resultado_sel"] = self.request.GET.get("resultado", "")
+        ctx["data_de"] = data_de.isoformat() if data_de else ""
+        ctx["data_ate"] = data_ate.isoformat() if data_ate else ""
+        # filtros atuais sem o "page", para os links da paginação
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        ctx["querystring"] = params.urlencode()
+        ctx["tem_filtro"] = bool(params)
         return ctx
 
 

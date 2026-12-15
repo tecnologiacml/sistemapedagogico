@@ -208,9 +208,10 @@ class Usuario(AbstractUser):
 
 
 class RegistroAuditoria(models.Model):
-    """Quem mudou o quê, e quando, nas contas de usuário (US-003).
+    """Quem fez o quê, e quando: contas de usuário (US-003) e operações críticas (US-042).
 
-    Guarda o nome de usuário junto, para o registro continuar legível mesmo se a conta for removida.
+    Guarda os nomes em texto, para o registro continuar legível mesmo se a conta for removida.
+    Nunca grave aqui conteúdo pedagógico (RNF-006): só identificadores e nomes de campos.
     """
 
     class Acao(models.TextChoices):
@@ -219,18 +220,41 @@ class RegistroAuditoria(models.Model):
         ALTERADO = "alterado", "Dados alterados"
         SENHA_REDEFINIDA = "senha_redefinida", "Senha redefinida pelo administrador"
         SENHA_ALTERADA = "senha_alterada", "Senha alterada pelo próprio usuário"
+        LOGIN = "login", "Entrou no sistema"
+        LOGOUT = "logout", "Saiu do sistema"
+        LOGIN_FALHOU = "login_falhou", "Tentativa de entrada falhou"
+        ACESSO_NEGADO = "acesso_negado", "Acesso negado"
+        ALUNO_CRIADO = "aluno_criado", "Aluno cadastrado"
+        ALUNO_EDITADO = "aluno_editado", "Aluno editado"
+        ALUNO_EXCLUIDO = "aluno_excluido", "Aluno excluído"
+        ENCONTRO_CRIADO = "encontro_criado", "Encontro registrado"
+        ENCONTRO_EDITADO = "encontro_editado", "Encontro editado"
+        ENCONTRO_EXCLUIDO = "encontro_excluido", "Encontro removido"
+        IMPORTACAO_CONFIRMADA = "import_confirmada", "Importação confirmada"
+        IMPORTACAO_CANCELADA = "import_cancelada", "Importação cancelada"
+        INTERV_PROPOSTA = "interv_proposta", "Intervenção proposta"
+        INTERV_AUTORIZADA = "interv_autorizada", "Intervenção autorizada"
+        INTERV_DEVOLVIDA = "interv_devolvida", "Intervenção devolvida"
+        INTERV_APLICACAO = "interv_aplicacao", "Aplicação de intervenção registrada"
+        EXPORTADO = "exportado", "Dados exportados"
+
+    class Resultado(models.TextChoices):
+        SUCESSO = "sucesso", "Sucesso"
+        NEGADO = "negado", "Negado"
 
     alvo = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
         related_name="auditoria_recebida",
     )
-    alvo_username = models.CharField(max_length=150)
+    alvo_username = models.CharField(max_length=150, blank=True, default="")
+    objeto = models.CharField(max_length=200, blank=True, default="")
     feito_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
         related_name="auditoria_feita",
     )
     feito_por_username = models.CharField(max_length=150, blank=True, default="")
     acao = models.CharField(max_length=20, choices=Acao.choices)
+    resultado = models.CharField(max_length=10, choices=Resultado.choices, default=Resultado.SUCESSO)
     alteracoes = models.JSONField(default=list, blank=True)  # [{"campo", "antes", "depois"}]
     em = models.DateTimeField(default=timezone.now, db_index=True)
 
@@ -241,4 +265,4 @@ class RegistroAuditoria(models.Model):
         verbose_name_plural = "Registros de auditoria"
 
     def __str__(self):
-        return f"{self.get_acao_display()} · {self.alvo_username} · {self.em:%d/%m/%Y %H:%M}"
+        return f"{self.get_acao_display()} · {self.alvo_username or self.objeto} · {self.em:%d/%m/%Y %H:%M}"

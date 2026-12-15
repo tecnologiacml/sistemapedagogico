@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Prefetch, ProtectedError, Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.views.generic import (
@@ -9,11 +9,15 @@ from django.views.generic import (
 )
 
 from apps.turmas.models import AnoLetivo, Matricula, Serie, Turma, Unidade
+from apps.usuarios.auditoria import registrar_evento
 from apps.usuarios.mixins import PerfilRequiredMixin
+from apps.usuarios.models import RegistroAuditoria
 
 from .forms import AlunoForm, ResponsavelForm
 from .models import Aluno
 from .validators import somente_digitos
+
+A = RegistroAuditoria.Acao
 
 
 class PodeEditarMixin(PerfilRequiredMixin):
@@ -127,10 +131,19 @@ class AlunoSalvarMixin(PodeEditarMixin):
             return self._salvar(form, resp_form if cadastrar_novo else None)
         return self.render_to_response(self.get_context_data(form=form, resp_form=resp_form))
 
+    @staticmethod
+    def _campos_alterados(form):
+        """Só os NOMES dos campos que mudaram: o log não guarda dado pessoal (RNF-006)."""
+        return [
+            {"campo": str(form.fields[nome].label or nome), "antes": "", "depois": "alterado"}
+            for nome in form.changed_data
+        ]
+
     @transaction.atomic
     def _salvar(self, form, resp_form):
         opcao = form.cleaned_data["responsavel_opcao"]
         aluno = form.save(commit=False)
+        novo = aluno.pk is None
 
         if opcao == "novo":
             aluno.responsavel = resp_form.save()
@@ -142,6 +155,16 @@ class AlunoSalvarMixin(PodeEditarMixin):
 
         aluno.save()
         self.object = aluno
+
+        campos = [] if novo else self._campos_alterados(form)
+        if novo or campos:
+            registrar_evento(
+                self.request.user,
+                A.ALUNO_CRIADO if novo else A.ALUNO_EDITADO,
+                objeto=f"Aluno #{aluno.pk}",
+                alteracoes=campos,
+            )
+
         messages.success(self.request, self.mensagem_sucesso)
         return HttpResponseRedirect(self.get_success_url())
 
@@ -161,5 +184,18 @@ class AlunoDeleteView(PodeExcluirMixin, DeleteView):
     success_url = reverse_lazy("alunos:lista")
 
     def form_valid(self, form):
+        try:
+            with transaction.atomic():
+                registrar_evento(
+                    self.request.user, A.ALUNO_EXCLUIDO, objeto=f"Aluno #{self.object.pk}",
+                )
+                resposta = super().form_valid(form)
+        except ProtectedError:
+            messages.error(
+                self.request,
+                "Este aluno tem registros ligados a ele (encontros, intervenções ou matrículas) "
+                "e não pode ser excluído.",
+            )
+            return HttpResponseRedirect(self.get_success_url())
         messages.success(self.request, "Aluno excluído.")
-        return super().form_valid(form)
+        return resposta
