@@ -19,7 +19,7 @@
       <li><a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="home" %}Início</a></li>
       <li><a href="{% url 'alunos:lista' %}" class="{% if request.resolver_match.namespace == 'alunos' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'alunos' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="alunos" %}Alunos</a></li>
       {% if user.pode_ver_conteudo_pedagogico %}
-      <li><a href="{% url 'encontros:lista' %}" class="{% if request.resolver_match.namespace == 'encontros' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'encontros' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="encontros" %}Encontros</a></li>
+      <li><a href="{% url 'encontros:lista' %}" class="{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="encontros" %}Encontros</a></li>
       {% endif %}
       {# Intervenções (US-026 e US-052): RN-14 + perfil que propõe ou autoriza #}
       {% if user.pode_ver_conteudo_pedagogico and user.pode_propor_intervencoes or user.pode_ver_conteudo_pedagogico and user.pode_autorizar_intervencoes %}
@@ -32,7 +32,7 @@
       <li><a href="{% url 'turmas:lista' %}" class="{% if request.resolver_match.namespace == 'turmas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'turmas' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="turmas" %}Turmas</a></li>
       {# Dashboards e Relatórios: ativar quando os módulos existirem #}
       {% if user.pode_ver_indicadores %}
-      <li><a href="#" class="disabled" aria-disabled="true" title="Em breve">{% include "_icones.html" with nome="grafico" %}Dashboards</a></li>
+      <li><a href="{% url 'encontros:indicadores' %}" class="{% if request.resolver_match.url_name == 'indicadores' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'indicadores' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="grafico" %}Indicadores</a></li>
       <li><a href="#" class="disabled" aria-disabled="true" title="Em breve">{% include "_icones.html" with nome="relatorios" %}Relatórios</a></li>
       {% endif %}
       {% if user.pode_gerenciar_usuarios %}

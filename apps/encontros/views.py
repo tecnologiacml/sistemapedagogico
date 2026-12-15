@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views import View
-from django.views.generic import CreateView, DetailView, ListView
+from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
 from apps.alunos.models import Aluno
 from apps.turmas.models import Serie
@@ -16,6 +16,7 @@ from apps.usuarios.auditoria import registrar_evento
 from apps.usuarios.mixins import PerfilRequiredMixin
 from apps.usuarios.models import RegistroAuditoria
 
+from . import indicadores
 from .forms import EncontroForm
 from .models import Encontro
 
@@ -251,3 +252,29 @@ class ExportarEncontrosView(PerfilRequiredMixin, View):
         )
         resposta["Content-Disposition"] = 'attachment; filename="encontros_registro_geral.xlsx"'
         return resposta
+
+
+class IndicadoresAcompanhamentoView(PerfilRequiredMixin, TemplateView):
+    """US-028 · Indicadores de acompanhamento, com filtros de período e série (EN-06).
+
+    Usa a permissão pode_ver_indicadores (Gestor, Coordenação, Orientador e Analista) e só mostra números
+    agregados, então a Secretaria (sem a permissão) fica de fora, como manda a RN-14.
+    """
+
+    permissao = "pode_ver_indicadores"
+    template_name = "encontros/indicadores.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        de = parse_date(self.request.GET.get("de", ""))
+        ate = parse_date(self.request.GET.get("ate", ""))
+        if de and ate and de > ate:
+            messages.warning(self.request, "A data inicial era posterior à final; as datas foram invertidas.")
+            de, ate = ate, de
+        serie = self.request.GET.get("serie", "").strip()
+        ctx.update({
+            "de": de, "ate": ate, "serie": serie,
+            "series": Serie.objects.values_list("nome", flat=True),
+            "ind": indicadores.calcular(de=de, ate=ate, serie=serie),
+        })
+        return ctx
