@@ -36,7 +36,11 @@
       <li><a href="#" class="disabled" aria-disabled="true" title="Em breve">{% include "_icones.html" with nome="relatorios" %}Relatórios</a></li>
       {% endif %}
       {% if user.pode_gerenciar_usuarios %}
-      <li><a href="{% url 'usuarios:lista' %}" class="{% if request.resolver_match.namespace == 'usuarios' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'usuarios' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="config" %}Usuários</a></li>
+      <li><a href="{% url 'usuarios:lista' %}" class="{% if request.resolver_match.namespace == 'usuarios' and request.resolver_match.url_name != 'auditoria' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'usuarios' and request.resolver_match.url_name != 'auditoria' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="config" %}Usuários</a></li>
+      {% endif %}
+      {# Auditoria (US-042): administrador e quem tem a permissão pode_ver_auditoria (gestor) #}
+      {% if user.pode_gerenciar_usuarios or user.pode_ver_auditoria %}
+      <li><a href="{% url 'usuarios:auditoria' %}" class="{% if request.resolver_match.url_name == 'auditoria' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'auditoria' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="auditoria" %}Auditoria</a></li>
       {% endif %}
     </ul>
   </aside>

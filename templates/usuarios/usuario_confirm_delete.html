@@ -8,7 +8,7 @@
   <form method="post" class="d-flex gap-2">
     {% csrf_token %}
     <button class="btn btn-danger">Excluir definitivamente</button>
-    <a class="btn btn-outline-secondary" href="{% url 'usuarios:lista' %}?situacao=inativos">Cancelar</a>
+    <a class="btn btn-outline-secondary" href="{% url 'usuarios:lista' %}">Cancelar</a>
   </form>
 </div>
 {% endblock %}

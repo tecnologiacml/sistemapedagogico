@@ -1,26 +1,62 @@
 {% extends "base.html" %}
-{% block titulo %}Histórico de alterações · Sistema Pedagógico{% endblock %}
+{% block titulo %}Auditoria · Sistema Pedagógico{% endblock %}
 {% block conteudo %}
 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Histórico de alterações das contas</h1>
+  <h1 class="h3 mb-0">Auditoria</h1>
+  {% if user.pode_gerenciar_usuarios %}
   <a class="btn btn-outline-secondary" href="{% url 'usuarios:lista' %}">Voltar para Usuários</a>
+  {% endif %}
 </div>
-<form method="get" class="input-group mb-3">
+
+<form method="get" class="row g-2 mb-3">
   {% if usuario_sel %}<input type="hidden" name="usuario" value="{{ usuario_sel }}">{% endif %}
-  <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Buscar pelo usuário alterado ou por quem alterou" aria-label="Buscar no histórico">
-  <button class="btn btn-outline-secondary">Buscar</button>
+  <div class="col-md-5">
+    <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Buscar por conta, item ou por quem fez a ação" aria-label="Buscar na auditoria">
+  </div>
+  <div class="col-md-4">
+    <select class="form-select" name="acao" aria-label="Filtrar por evento">
+      <option value="">Todos os eventos</option>
+      {% for valor, rotulo in acoes %}<option value="{{ valor }}" {% if valor == acao_sel %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <select class="form-select" name="resultado" aria-label="Filtrar por resultado">
+      <option value="">Qualquer resultado</option>
+      {% for valor, rotulo in resultados %}<option value="{{ valor }}" {% if valor == resultado_sel %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small mb-0" for="data_de">De</label>
+    <input class="form-control" type="date" id="data_de" name="data_de" value="{{ data_de }}">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small mb-0" for="data_ate">Até</label>
+    <input class="form-control" type="date" id="data_ate" name="data_ate" value="{{ data_ate }}">
+  </div>
+  <div class="col-md-6 d-flex align-items-end gap-2">
+    <button class="btn btn-outline-secondary">Filtrar</button>
+    {% if tem_filtro %}<a class="btn btn-link" href="{% url 'usuarios:auditoria' %}">Limpar filtros</a>{% endif %}
+  </div>
 </form>
+
 {% if usuario_sel %}<p class="small text-muted">Mostrando só uma conta. <a href="{% url 'usuarios:auditoria' %}">Ver todas</a></p>{% endif %}
+
 <div class="table-responsive">
 <table class="table table-striped bg-white align-middle">
-  <thead><tr><th>Data e hora</th><th>Conta</th><th>Quem alterou</th><th>Ação</th><th>O que mudou</th></tr></thead>
+  <thead>
+    <tr><th>Data e hora</th><th>Quem fez</th><th>Evento</th><th>Conta ou item</th><th>Resultado</th><th>O que mudou</th></tr>
+  </thead>
   <tbody>
   {% for r in object_list %}
     <tr>
       <td class="text-nowrap">{{ r.em|date:"d/m/Y H:i" }}</td>
-      <td>{{ r.alvo_username }}</td>
       <td>{{ r.feito_por_username|default:"—" }}</td>
       <td>{{ r.get_acao_display }}</td>
+      <td>{% if r.objeto %}{{ r.objeto }}{% else %}{{ r.alvo_username|default:"—" }}{% endif %}</td>
+      <td>
+        {% if r.resultado == "negado" %}<span class="badge text-bg-danger">Negado</span>
+        {% else %}<span class="badge text-bg-success">Sucesso</span>{% endif %}
+      </td>
       <td>
         {% for m in r.alteracoes %}
           <div class="small"><strong>{{ m.campo }}:</strong>{% if m.antes %} {{ m.antes }} →{% endif %} {{ m.depois }}</div>
@@ -28,16 +64,17 @@
       </td>
     </tr>
   {% empty %}
-    <tr><td colspan="5" class="text-center text-muted">Nenhum registro encontrado.</td></tr>
+    <tr><td colspan="6" class="text-center text-muted">Nenhum registro encontrado.</td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
+
 {% if is_paginated %}
 <nav aria-label="Páginas"><ul class="pagination">
-  {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?usuario={{ usuario_sel }}&q={{ q|urlencode }}&page={{ page_obj.previous_page_number }}">Anterior</a></li>{% endif %}
+  {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">Anterior</a></li>{% endif %}
   <li class="page-item disabled"><span class="page-link">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span></li>
-  {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?usuario={{ usuario_sel }}&q={{ q|urlencode }}&page={{ page_obj.next_page_number }}">Próxima</a></li>{% endif %}
+  {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Próxima</a></li>{% endif %}
 </ul></nav>
 {% endif %}
 {% endblock %}
