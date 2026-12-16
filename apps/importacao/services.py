@@ -1,11 +1,13 @@
-# Destino: apps/importacao/services.py
-"""Leitura, validação e gravação de alunos a partir de CSV (US-010, US-011, US-012).
+"""Leitura, validação e gravação de alunos a partir de CSV ou XLSX (US-010, US-011, US-012).
 
 Fluxo: criar_previa() valida tudo SEM gravar alunos -> confirmar() grava linha a linha.
 Cada linha é gravada isolada: se uma falhar, as outras continuam e o motivo fica no log.
 
-Unidade é OPCIONAL: pode vir na coluna "Unidade" do CSV, como padrão escolhido no
+Unidade é OPCIONAL: pode vir na coluna "Unidade" do arquivo, como padrão escolhido no
 upload, ou ser definida depois na prévia. Se nada for informado, o aluno é cadastrado sem unidade.
+
+Textos (nome, endereço, bairro, cidade, série, nome do responsável...) são convertidos para
+MAIÚSCULAS; e-mail fica em minúsculo.
 """
 import csv
 import io
@@ -21,6 +23,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.alunos.models import Aluno, Responsavel
+from apps.alunos.textos import maiusculo
 
 from .models import Importacao, ImportacaoLinha
 
@@ -29,6 +32,18 @@ logger = logging.getLogger(__name__)
 TAMANHO_MAXIMO = 5 * 1024 * 1024
 LINHAS_MAXIMAS = 5000
 FORMATOS_DATA = ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d.%m.%Y")
+
+# campo (chave em `dados`) -> rótulo mostrado no aviso de conversão
+CAMPOS_MAIUSCULOS_IMPORTACAO = {
+    "nome": "nome",
+    "endereco": "endereço",
+    "bairro": "bairro",
+    "cidade": "cidade",
+    "serie": "série",
+    "resp_nome": "nome do responsável",
+    "resp_endereco": "endereço do responsável",
+    "resp_bairro": "bairro do responsável",
+}
 
 
 class ArquivoInvalido(Exception):
@@ -94,11 +109,21 @@ def _campo_do_cabecalho(h):
     return None
 
 
-# ---------- leitura do arquivo ----------
-def ler_csv(conteudo):
-    """Devolve (linhas, colunas_ignoradas). linhas = [(numero_da_linha, {campo: valor})]."""
-    if len(conteudo) > TAMANHO_MAXIMO:
-        raise ArquivoInvalido("O arquivo passa de 5 MB.")
+# ---------- leitura genérica de tabelas (CSV e XLSX) ----------
+def _texto_celula(valor):
+    """Converte o valor de uma célula do Excel em texto simples."""
+    if valor is None:
+        return ""
+    if isinstance(valor, datetime):  # datetime é subclasse de date: testar primeiro
+        return valor.strftime("%d/%m/%Y")
+    if isinstance(valor, date):
+        return valor.strftime("%d/%m/%Y")
+    if isinstance(valor, float) and valor.is_integer():
+        return str(int(valor))  # 123.0 -> "123"
+    return str(valor).strip()
+
+
+def _tabela_csv(conteudo):
     for codificacao in ("utf-8-sig", "cp1252"):
         try:
             texto = conteudo.decode(codificacao)
@@ -113,10 +138,82 @@ def ler_csv(conteudo):
     primeira = texto.splitlines()[0]
     delimitador = max((";", ",", "\t"), key=primeira.count)
     if primeira.count(delimitador) == 0:
-        raise ArquivoInvalido("Não encontrei colunas. Confira se o arquivo é um CSV com cabeçalho.")
+        raise ArquivoInvalido("Não encontrei colunas. Confira se o arquivo tem cabeçalho.")
 
     leitor = csv.reader(io.StringIO(texto), delimiter=delimitador)
     cabecalho = next(leitor)
+    linhas = []
+    for bruta in leitor:
+        if not any(c.strip() for c in bruta):
+            continue  # linha totalmente vazia
+        linhas.append((leitor.line_num, [c.strip() for c in bruta]))
+        if len(linhas) > LINHAS_MAXIMAS:
+            raise ArquivoInvalido(f"O arquivo tem mais de {LINHAS_MAXIMAS} linhas. Divida em arquivos menores.")
+    return [("", [c.strip() for c in cabecalho], linhas)]
+
+
+def _tabelas_xlsx(conteudo, todas_abas):
+    try:
+        import openpyxl
+    except ImportError as exc:
+        raise ArquivoInvalido("Suporte a .xlsx requer a biblioteca openpyxl instalada no servidor.") from exc
+
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True)
+    except Exception as exc:  # noqa: BLE001
+        raise ArquivoInvalido(
+            "Não foi possível abrir a planilha .xlsx. Verifique se o arquivo não está corrompido."
+        ) from exc
+
+    tabelas = []
+    try:
+        abas = wb.worksheets if todas_abas else wb.worksheets[:1]
+        for ws in abas:
+            linhas_iter = ws.iter_rows(values_only=True)
+            cabecalho = next(linhas_iter, None)
+            if not cabecalho:
+                continue
+            cabecalho = [_texto_celula(v) for v in cabecalho]
+            if not any(cabecalho):
+                continue
+            linhas = []
+            for numero, bruta in enumerate(linhas_iter, start=2):
+                valores = [_texto_celula(v) for v in bruta]
+                if not any(valores):
+                    continue
+                linhas.append((numero, valores))
+                if len(linhas) > LINHAS_MAXIMAS:
+                    raise ArquivoInvalido(
+                        f"A aba \"{ws.title}\" tem mais de {LINHAS_MAXIMAS} linhas. Divida em arquivos menores."
+                    )
+            tabelas.append((ws.title, cabecalho, linhas))
+    finally:
+        wb.close()
+
+    if not tabelas:
+        raise ArquivoInvalido("A planilha está vazia.")
+    return tabelas
+
+
+def ler_tabelas(nome_arquivo, conteudo, todas_abas=False):
+    """Lê CSV ou XLSX. Devolve [(nome_da_aba, cabecalho, [(numero_da_linha, [valores])])].
+
+    CSV tem uma única "aba" (nome vazio). No XLSX lê só a primeira aba, ou todas com todas_abas=True.
+    """
+    if len(conteudo) > TAMANHO_MAXIMO:
+        raise ArquivoInvalido("O arquivo passa de 5 MB.")
+    nome = (nome_arquivo or "").lower()
+    if nome.endswith(".xlsx"):
+        return _tabelas_xlsx(conteudo, todas_abas)
+    if nome.endswith(".xls"):
+        raise ArquivoInvalido("O formato .xls antigo não é aceito. No Excel: Salvar como > Pasta de Trabalho (.xlsx).")
+    return _tabela_csv(conteudo)
+
+
+def ler_arquivo(nome_arquivo, conteudo):
+    """Alunos: devolve (linhas, colunas_ignoradas). linhas = [(numero_da_linha, {campo: valor})]."""
+    _aba, cabecalho, brutas = ler_tabelas(nome_arquivo, conteudo)[0]
+
     mapa, ignoradas = {}, []
     for idx, original in enumerate(cabecalho):
         h = _cabecalho(original)
@@ -133,17 +230,18 @@ def ler_csv(conteudo):
     if faltando:
         raise ArquivoInvalido("Colunas obrigatórias não encontradas no cabeçalho: " + ", ".join(faltando) + ".")
 
-    linhas = []
-    for bruta in leitor:
-        if not any(c.strip() for c in bruta):
-            continue  # linha totalmente vazia
-        valores = {campo: (bruta[idx].strip() if idx < len(bruta) else "") for idx, campo in mapa.items()}
-        linhas.append((leitor.line_num, valores))
-        if len(linhas) > LINHAS_MAXIMAS:
-            raise ArquivoInvalido(f"O arquivo tem mais de {LINHAS_MAXIMAS} linhas. Divida em arquivos menores.")
+    linhas = [
+        (numero, {campo: (valores[idx] if idx < len(valores) else "") for idx, campo in mapa.items()})
+        for numero, valores in brutas
+    ]
     if not linhas:
         raise ArquivoInvalido("O arquivo tem cabeçalho, mas nenhuma linha de aluno.")
     return linhas, ignoradas
+
+
+def ler_csv(conteudo):
+    """Compatibilidade com código antigo."""
+    return ler_arquivo("arquivo.csv", conteudo)
 
 
 # ---------- validação de campos ----------
@@ -307,12 +405,26 @@ def validar_campos(bruto):
             avisos.append("Data de nascimento do responsável inválida (não importada)")
         d["resp_endereco"] = (bruto.get("resp_endereco") or "").strip()[:255]
         d["resp_bairro"] = (bruto.get("resp_bairro") or "").strip()[:255]
+
+    # Padronização: tudo em MAIÚSCULAS (e-mail, celular, CEP e CPF ficam de fora).
+    # Se o texto chegou fora do padrão, converte e avisa na prévia.
+    convertidos = []
+    for campo, rotulo in CAMPOS_MAIUSCULOS_IMPORTACAO.items():
+        valor = d.get(campo) or ""
+        if not valor:
+            continue
+        if valor != valor.upper():
+            convertidos.append(rotulo)
+        d[campo] = maiusculo(valor)
+    if convertidos:
+        avisos.append("Convertido para maiúsculas: " + ", ".join(convertidos))
+
     return d, erros, avisos
 
 
 # ---------- análise completa (sem gravar nada) ----------
-def analisar(conteudo, atualizar_existentes):
-    linhas, ignoradas = ler_csv(conteudo)
+def analisar(nome_arquivo, conteudo, atualizar_existentes):
+    linhas, ignoradas = ler_arquivo(nome_arquivo, conteudo)
 
     existentes = list(Aluno.objects.values("id", "nome", "ra", "cpf", "data_nascimento"))
     por_ra = {a["ra"]: a for a in existentes if a["ra"]}
@@ -403,9 +515,9 @@ def analisar(conteudo, atualizar_existentes):
 
 @transaction.atomic
 def criar_previa(usuario, nome_arquivo, conteudo, atualizar_existentes=False, unidade=""):
-    """Cria a prévia. `unidade` (opcional) é só o PADRÃO das linhas que vierem sem unidade no CSV."""
+    """Cria a prévia. `unidade` (opcional) é só o PADRÃO das linhas que vierem sem unidade no arquivo."""
     unidade = unidade or ""
-    resultado, ignoradas = analisar(conteudo, atualizar_existentes)
+    resultado, ignoradas = analisar(nome_arquivo, conteudo, atualizar_existentes)
     imp = Importacao.objects.create(
         usuario=usuario, arquivo_nome=nome_arquivo[:255], unidade=unidade,
         atualizar_existentes=atualizar_existentes, colunas_ignoradas=", ".join(ignoradas),
@@ -558,7 +670,7 @@ MODELO_CSV = (
     "Aluno;Data de nascimento;RA;Série;Responsável pedagógico;Celular;Email;Endereço;Bairro;Cidade;CEP;"
     "Responsável financeiro;Email do responsável;Celular do responsável;"
     "Data de nascimento do responsável;CEP do responsável;Endereço do responsável;Bairro do responsável\r\n"
-    "Maria Exemplo da Silva;15/03/2012;2026010001;6º Ano EF;orientador@exemplo.com;79999990000;maria@exemplo.com;"
-    "Rua Exemplo 100;Centro;Itabaiana;49500-000;José Exemplo da Silva;jose@exemplo.com;79988880000;"
-    "20/08/1980;49500-000;Rua Exemplo 100;Centro\r\n"
+    "MARIA EXEMPLO DA SILVA;15/03/2012;2026010001;6º ANO EF;orientador@exemplo.com;79999990000;maria@exemplo.com;"
+    "RUA EXEMPLO 100;CENTRO;ITABAIANA;49500-000;JOSÉ EXEMPLO DA SILVA;jose@exemplo.com;79988880000;"
+    "20/08/1980;49500-000;RUA EXEMPLO 100;CENTRO\r\n"
 )

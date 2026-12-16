@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Importar RA dos alunos · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Importar RA dos alunos</h1>
+  <div>
+    <a class="btn btn-outline-secondary" href="{% url 'importacao:historico' %}">Histórico</a>
+    <a class="btn btn-secondary" href="{% url 'alunos:lista' %}">Voltar</a>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <strong>Como funciona:</strong> primeiro importe os alunos (CSV ou XLSX). Depois envie aqui a planilha
+  <em>Registro de Alunos (RA)</em>. O sistema casa cada linha pelo <strong>nome</strong> (desempata pela série)
+  e grava o RA. Série, bairro e município só preenchem o que estiver vazio. Nada é gravado antes da sua confirmação.
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% for campo in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+          {% for erro in campo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Enviar e visualizar prévia</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
