@@ -21,29 +21,16 @@
   <summary class="card-header" style="cursor: pointer;">
     Usuários ativos <span class="badge text-bg-success">{{ total_ativos }}</span>
   </summary>
-  <div class="table-responsive">
-  <table class="table table-striped bg-white align-middle mb-0">
-    <thead><tr><th>Nome</th><th>Usuário</th><th>E-mail</th><th>Perfil</th><th>Permissão</th><th>Situação</th><th></th></tr></thead>
-    <tbody>
     {% for u in object_list %}
-      <tr>
-        <td>{{ u.get_full_name|default:"—" }}</td>
-        <td>{{ u.username }}</td>
-        <td>{{ u.email }}</td>
-        <td>{{ u.get_perfil_display }}</td>
-        <td>{{ u.nivel_acesso }}</td>
-        <td><span class="badge text-bg-success">Ativo</span>{% if u.precisa_trocar_senha %}<div class="small text-muted">senha provisória</div>{% endif %}</td>
-        <td class="text-end text-nowrap">
-          <a class="btn btn-sm btn-outline-secondary" href="{% url 'usuarios:auditoria' %}?usuario={{ u.pk }}">Histórico</a>
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'usuarios:editar' u.pk %}">Editar</a>
-        </td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="7" class="text-center text-muted">Nenhum usuário ativo encontrado.</td></tr>
+      <div class="ml-usu">
+        <span class="iniciais vinho" aria-hidden="true">{{ u.username|slice:":2"|upper }}</span>
+        <div class="quem"><strong>{{ u.username }}</strong> <span>· {{ u.get_full_name|default:"—" }}</span><small>{{ u.email }}</small></div>
+        <span class="perfil" title="{{ u.nivel_acesso }}">{{ u.get_perfil_display }}</span><span class="sit sit-ok">Ativo</span>{% if u.precisa_trocar_senha %}<span class="sit sit-alerta">senha provisória</span>{% endif %}
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'usuarios:auditoria' %}?usuario={{ u.pk }}">Histórico</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'usuarios:editar' u.pk %}">Gerenciar</a>
+      </div>
+    {% empty %}<p class="text-center text-muted py-3 mb-0">Nenhum usuário ativo encontrado.</p>
     {% endfor %}
-    </tbody>
-  </table>
-  </div>
   {% if is_paginated %}
   <nav class="p-2" aria-label="Páginas"><ul class="pagination mb-0">
     {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&page={{ page_obj.previous_page_number }}">Anterior</a></li>{% endif %}
@@ -58,28 +45,15 @@
   <summary class="card-header" style="cursor: pointer;">
     Usuários inativos <span class="badge text-bg-secondary">{{ total_inativos }}</span>
   </summary>
-  <div class="table-responsive">
-  <table class="table table-striped bg-white align-middle mb-0">
-    <thead><tr><th>Nome</th><th>Usuário</th><th>E-mail</th><th>Perfil</th><th></th></tr></thead>
-    <tbody>
     {% for u in inativos %}
-      <tr>
-        <td>{{ u.get_full_name|default:"—" }}</td>
-        <td>{{ u.username }}</td>
-        <td>{{ u.email }}</td>
-        <td>{{ u.get_perfil_display }}</td>
-        <td class="text-end text-nowrap">
-          <a class="btn btn-sm btn-outline-secondary" href="{% url 'usuarios:auditoria' %}?usuario={{ u.pk }}">Histórico</a>
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'usuarios:editar' u.pk %}">Editar</a>
-          {% if not u.is_superuser %}
-            <a class="btn btn-sm btn-outline-danger" href="{% url 'usuarios:excluir' u.pk %}">Excluir</a>
-          {% endif %}
-        </td>
-      </tr>
+      <div class="ml-usu">
+        <span class="iniciais " aria-hidden="true">{{ u.username|slice:":2"|upper }}</span>
+        <div class="quem"><strong>{{ u.username }}</strong> <span>· {{ u.get_full_name|default:"—" }}</span><small>{{ u.email }}</small></div>
+        <span class="perfil" title="{{ u.nivel_acesso }}">{{ u.get_perfil_display }}</span><span class="sit sit-erro">Inativo</span>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'usuarios:auditoria' %}?usuario={{ u.pk }}">Histórico</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'usuarios:editar' u.pk %}">Gerenciar</a>{% if not u.is_superuser %}<a class="btn btn-sm btn-outline-danger" href="{% url 'usuarios:excluir' u.pk %}">Excluir</a>{% endif %}
+      </div>
     {% endfor %}
-    </tbody>
-  </table>
-  </div>
 </details>
 {% endif %}
 

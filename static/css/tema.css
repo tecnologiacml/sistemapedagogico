@@ -186,3 +186,150 @@ h1, h2 { font-weight: 600; }
 .ml-hero, .ml-card, .ml-painel, .enc-secao, .card { box-shadow: 0 1px 6px rgba(0, 0, 0, .08) !important; }
 .ml-barra { background: #e9e9e9; }
 .enc-resultados button:hover, .enc-resultados button:focus { background: #f3f3f3; }
+
+/* ========== Interface nova (protótipo Monteiro Lobato) ========== */
+:root { --ml-vinho: #740e1a; --ml-vinho-escuro: #560912; --ml-sidebar-w: 256px; --ml-topbar-h: 64px;
+  --bs-primary: #740e1a; --bs-primary-rgb: 116, 14, 26;
+  --ml-titulo: "Plus Jakarta Sans", "Inter", sans-serif; --ml-borda: #e2e8f0; }
+
+/* Menu lateral e barra superior (todas as telas) */
+.ml-sidebar { padding: 1.25rem .75rem; overflow-y: auto; background-color: #740e1a;
+  background-image: radial-gradient(circle at 18% 85%, rgba(86,9,18,.9) 0, transparent 52%),
+    radial-gradient(circle at 85% 15%, rgba(152,27,53,.45) 0, transparent 45%); }
+.ml-sidebar::after { display: none; }
+.ml-sidebar .logo { width: 170px; margin-bottom: 1rem; }
+.ml-nav { gap: .2rem; }
+.ml-nav a { padding: .6rem .75rem; font-size: .875rem; font-weight: 500; color: #fce7eb; }
+.ml-nav a.ativo { background: #fff; color: var(--ml-vinho); font-weight: 600; }
+.ml-nav svg { width: 18px; height: 18px; }
+.ml-grupo { padding: .9rem .75rem .25rem; font-size: .7rem; font-weight: 600; color: #f2a9b8; }
+.ml-topbar { position: sticky; top: 0; z-index: 20; border-bottom-color: var(--ml-borda); }
+.ml-avatar { width: 36px; height: 36px; border-radius: .75rem; }
+
+/* Telas internas (a tela de início fica como está) */
+body.pg-interna { background: #f8fafc; color: #1e293b; }
+.pg-interna .ml-conteudo { max-width: 1360px; font-size: .925rem; }
+.pg-interna .ml-conteudo h1, .pg-interna .ml-conteudo h2 { font-family: var(--ml-titulo); color: #0f172a; font-weight: 700; letter-spacing: -.01em; }
+.pg-interna .ml-conteudo h1 { font-size: 1.75rem; }
+.pg-interna .ml-conteudo h2 { font-size: 1.1rem; }
+.pg-interna :is(.card, .ml-card, .ml-painel, .enc-secao) { background: #fff; border: 1px solid var(--ml-borda); border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(15,23,42,.05) !important; }
+.pg-interna .ml-card .icone { border: 0; border-radius: .75rem; background: #fdf2f4; }
+.pg-interna .ml-card .numero { font-family: var(--ml-titulo); color: #0f172a; }
+.pg-interna .ml-conteudo .table { --bs-table-bg: #fff; --bs-table-striped-bg: #fff; --bs-table-hover-bg: #f8fafc; --bs-table-border-color: #eef2f7; }
+.pg-interna .ml-conteudo .table > :not(caption) > * > * { padding: .75rem 1rem; vertical-align: middle; }
+.pg-interna .ml-conteudo .table thead th { background: #f8fafc; color: #64748b; font-size: .78rem; font-weight: 600; border-bottom: 1px solid var(--ml-borda); }
+.pg-interna .ml-conteudo .btn { border-radius: .75rem; font-weight: 600; }
+.pg-interna .ml-conteudo :is(.btn-outline-secondary, .btn-light) { --bs-btn-color: #334155; --bs-btn-bg: #fff; --bs-btn-border-color: var(--ml-borda);
+  --bs-btn-hover-bg: #f1f5f9; --bs-btn-hover-color: #0f172a; --bs-btn-hover-border-color: #cbd5e1; }
+.pg-interna .ml-conteudo :is(.form-control, .form-select) { border-color: var(--ml-borda); border-radius: .75rem; background-color: #f8fafc; }
+.pg-interna .ml-conteudo :is(.form-control, .form-select):focus { background-color: #fff; border-color: var(--ml-vinho); }
+.pg-interna .ml-conteudo :is(.form-control, .form-select).is-invalid { border-color: #dc3545; }
+.pg-interna .ml-conteudo .input-group > :not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.pg-interna .ml-conteudo .input-group > :not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.pg-interna .ml-conteudo .badge { border-radius: 999px; font-weight: 600; padding: .4em .7em; }
+
+/* ---------- Padrão das listas ---------- */
+.pg-topo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.pg-topo p { margin: 0; color: #64748b; }
+.contador { font: 700 .8rem "Inter", sans-serif; color: var(--ml-vinho); background: #fdf2f4; border-radius: 999px; padding: .25rem .75rem; vertical-align: middle; }
+.ml-filtros, .ml-tabela { background: #fff; border: 1px solid var(--ml-borda); border-radius: 1rem; margin-bottom: 1.25rem; }
+.ml-filtros { padding: 1.25rem 1.5rem; }
+.ml-filtros .form-label { font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+.ml-tabela table { margin: 0; }
+.pg-interna .ml-conteudo .table thead th { color: var(--ml-vinho); text-transform: uppercase; letter-spacing: .06em; font-size: .75rem; }
+.ra { font: 600 .75rem ui-monospace, monospace; background: #f1f5f9; border-radius: .5rem; padding: .35rem .65rem; }
+.ra.vazio { font-family: inherit; color: #94a3b8; }
+.pessoa { display: flex; align-items: center; gap: .85rem; }
+.iniciais { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fdf2f4; color: var(--ml-vinho); font-weight: 700; font-size: .8rem; }
+
+/* ---------- Login do protótipo ---------- */
+.ml-login .lado-marca { position: relative; background: radial-gradient(circle at 85% 15%, rgba(152,27,53,.5), transparent 45%), radial-gradient(circle at 8% 95%, #560912, transparent 50%), #740e1a; }
+.ml-login .topo, .ml-login .lado-marca small { position: absolute; left: 3.5rem; color: #fce7eb; }
+.ml-login .topo { top: 3.5rem; font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.ml-login .topo i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #34d399; margin-right: .6rem; }
+.ml-login .lado-marca small { bottom: 2rem; right: 1rem; text-align: left; opacity: .7; }
+.ml-login .caixa { max-width: 35rem; }
+.ml-login h1 { font: 800 2.25rem "Plus Jakarta Sans", sans-serif; color: #0f172a; }
+.ml-login .selo { display: inline-block; margin-bottom: 1rem; padding: .3rem .85rem; border-radius: 999px; background: #fdf2f4; color: #740e1a; font-size: .85rem; font-weight: 500; }
+.ml-login .form-control { background: #f8fafc; border-radius: .9rem; font-size: 1rem; }
+.ml-login .btn { border-radius: .9rem; font-size: 1rem; font-weight: 700; }
+.ml-login .aviso { background: #f8fafc; border: 1px solid #eef2f7; border-radius: .9rem; padding: 1rem 1.25rem; color: #475569; }
+@media (max-width: 991.98px) { .ml-login .topo, .ml-login .lado-marca small { display: none; } }
+
+.ml-nav a.ativo { background: rgba(255,255,255,.15); color: #fff; }
+.tw *, .tw *::before, .tw *::after { border-style: solid; border-color: #e2e8f0; }
+:where(.tw *) { border-width: 0; }
+
+/* ---------- Todas as telas ---------- */
+.ml-sub { margin: .25rem 0 0; color: #64748b; font-size: .9rem; }
+.pg-interna .ml-conteudo .btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+.pg-interna .ml-conteudo .btn svg { width: 16px; height: 16px; }
+.pg-interna .ml-conteudo form.ml-filtros { background: #fff; border: 1px solid var(--ml-borda); border-radius: 1rem; padding: 1.25rem; margin-bottom: 1.25rem; }
+.pg-interna .ml-conteudo .input-group.ml-filtros { gap: .6rem; }
+.pg-interna .ml-conteudo .input-group.ml-filtros > * { border-radius: .75rem; margin: 0; }
+.ml-tabela { overflow-x: auto; }
+.pg-interna .ml-conteudo .card { padding: .25rem; }
+.pg-interna .ml-conteudo .form-label { font-size: .78rem; font-weight: 600; color: #475569; }
+.pg-interna .ml-conteudo .form-check-input:checked { background-color: var(--ml-vinho); border-color: var(--ml-vinho); }
+.pg-interna .ml-conteudo details { background: #fff; border: 1px solid var(--ml-borda); border-radius: 1rem; overflow: hidden; margin-bottom: 1rem; box-shadow: none; }
+.pg-interna .ml-conteudo summary { padding: 1rem 1.5rem; font: 700 1rem var(--ml-titulo); background: #fbfcfd; }
+.pg-interna .ml-conteudo details .ml-tabela { border: 0; margin: 0; }
+.pg-interna .ml-conteudo .progress { height: .6rem; border-radius: 999px; background: #f1f5f9; }
+.pg-interna .ml-conteudo .progress-bar.bg-primary, .pg-interna .ml-conteudo .progress-bar:not([class*=bg-]) { background: #2563eb; }
+.pg-interna .ml-conteudo .pagination .page-link { border-radius: .6rem; margin: 0 .15rem; color: var(--ml-vinho); border-color: var(--ml-borda); }
+.pg-interna .ml-conteudo .alert { border-radius: .9rem; }
+.sit { display: inline-block; border-radius: 999px; border: 1px solid; padding: .15rem .7rem; font-size: .78rem; font-weight: 600; }
+.sit-ok { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+.sit-info { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+.sit-alerta { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+.sit-erro { color: #be123c; background: #fff1f2; border-color: #fecdd3; }
+.sit-neutro { color: #475569; background: #f1f5f9; border-color: #e2e8f0; }
+.ocupacao { display: inline-block; width: 72px; height: .5rem; border-radius: 9px; background: #f1f5f9; overflow: hidden; margin-right: .4rem; }
+.ocupacao i { display: block; height: 100%; background: var(--ml-vinho); }
+
+/* ---------- Início: mesmo conteúdo, visual do protótipo ---------- */
+body.pg-inicio { background: #f8fafc; }
+body .ini { --vinho: #740e1a; --vinho-escuro: #0f172a; --rosa: #fdf2f4; }
+body .ini h1, body .ini h2 { font-family: "Plus Jakarta Sans", "Inter", sans-serif; font-weight: 800; }
+body .ini h2 { color: #0f172a; }
+body .ini .ini-card, body .ini .ini-hero { border: 1px solid #e2e8f0; border-radius: 1rem; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+body .ini .ini-hero__pre { font: 800 2rem "Plus Jakarta Sans", sans-serif; color: #0f172a; }
+body .ini .ini-hero__linha { display: none; }
+.ini-data { align-self: flex-start; margin-bottom: 1rem; background: #fdf2f4; color: #740e1a; border-radius: 999px; padding: .35rem .9rem; font-size: .8rem; font-weight: 600; }
+.ini-data svg { width: 14px; height: 14px; }
+body .ini .ini-lista li { align-items: center; justify-content: flex-start; }
+body .ini .ini-lista small { margin-left: auto; background: #f8fafc; border-radius: .5rem; padding: .2rem .6rem; }
+.ini-ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: .75rem; background: #ecfdf5; color: #047857; }
+.ini-ic svg { width: 18px; height: 18px; }
+body .ini .ini-aniv { background: #fdf2f4; border: 1px solid #fce7eb; }
+body .ini .ini-aniv .iniciais { display: grid; background: #740e1a; color: #fff; margin-bottom: .75rem; }
+
+/* ---------- Turmas ---------- */
+.sem-turma { display: inline-flex; align-items: center; gap: .4rem; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: .6rem; padding: .3rem .7rem; font-size: .82rem; font-weight: 600; }
+.sem-turma svg { width: 14px; height: 14px; }
+/* ---------- Formulários proporcionais à tela ---------- */
+.pg-interna .ml-conteudo:has(.ml-form) { max-width: 1100px; margin-inline: auto; width: 100%; }
+.pg-interna .ml-conteudo .card.ml-form { width: 100%; padding: 1.5rem; }
+.ml-form .form-control, .ml-form .form-select, .ml-form input:not([type=checkbox]):not([type=hidden]), .ml-form select { min-height: 3rem; width: 100%; }
+.ml-form textarea { min-height: 11rem; }
+.ml-form .btn { min-height: 2.75rem; padding-inline: 1.5rem; }
+.ml-form input[type=submit], .ml-form button.btn { width: auto; }
+/* ---------- Indicadores ---------- */
+.ml-ind { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.ml-numero { font: 800 2.75rem "Plus Jakarta Sans", sans-serif; color: #0f172a; margin-bottom: .5rem; }
+.pg-interna .ml-painel { padding: 1.75rem; }
+.pg-interna .ml-painel .progress { height: .85rem; margin-block: .25rem .9rem; }
+.pg-interna .ml-painel .text-danger { border-top: 1px solid #eef2f7; margin-top: 1rem; padding-top: 1rem; font-weight: 600; }
+/* ---------- Usuários ---------- */
+.ml-usu { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: 1rem 1.5rem; border-top: 1px solid #eef2f7; }
+.ml-usu .quem { flex: 1; min-width: 14rem; }
+.ml-usu .quem span, .ml-usu small { color: #94a3b8; font-size: .85rem; }
+.ml-usu small { display: block; color: #64748b; }
+.ml-usu .iniciais.vinho { background: #740e1a; color: #fff; }
+.ml-usu .perfil { background: #fdf2f4; color: #740e1a; border-radius: .6rem; padding: .25rem .7rem; font-size: .8rem; font-weight: 600; }
+/* ---------- Telas de senha ---------- */
+.ml-login .lado-marca img { max-width: 320px; width: 80%; }
+.ml-login .lado-form h1, .ml-login .lado-form h2, .ml-login .lado-form h3 { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; color: #0f172a; }
+.ml-login input[type=email], .ml-login input[type=password], .ml-login input[type=text] { width: 100%; padding: .8rem 1rem; border: 1px solid #cbd5e1; border-radius: .9rem; background: #f8fafc; margin-bottom: .5rem; }
+.ml-login .lado-form .btn-primary { width: 100%; padding: .8rem; }
