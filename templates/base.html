@@ -6,41 +6,44 @@
   <title>{% block titulo %}Sistema Pedagógico · Colégio Monteiro Lobato{% endblock %}</title>
   <link rel="icon" href="{% static 'img/marca-branca.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'css/tema.css' %}" rel="stylesheet">
+  <link href="{% static 'css/tailwind.css' %}" rel="stylesheet">
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="{% if request.resolver_match.url_name == 'home' %}pg-inicio{% else %}pg-interna{% endif %}">
 {% block layout %}
   <aside class="ml-sidebar" id="menu-lateral" aria-label="Menu principal">
     <a href="{% url 'home' %}"><img class="logo" src="{% static 'img/logo-branco.png' %}" alt="Colégio Monteiro Lobato"></a>
     <ul class="ml-nav">
-      <li><a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="home" %}Início</a></li>
-      <li><a href="{% url 'alunos:lista' %}" class="{% if request.resolver_match.namespace == 'alunos' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'alunos' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="alunos" %}Alunos</a></li>
+      <li class="ml-grupo">Pedagógico</li>
+      <li><a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}><i data-lucide="home"></i>Início</a></li>
+      <li><a href="{% url 'alunos:lista' %}" class="{% if request.resolver_match.namespace == 'alunos' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'alunos' %} aria-current="page"{% endif %}><i data-lucide="users"></i>Alunos</a></li>
       {% if user.pode_ver_conteudo_pedagogico %}
-      <li><a href="{% url 'encontros:lista' %}" class="{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="encontros" %}Encontros</a></li>
+      <li><a href="{% url 'encontros:lista' %}" class="{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' %} aria-current="page"{% endif %}><i data-lucide="message-square-text"></i>Encontros</a></li>
       {% endif %}
       {# Intervenções (US-026 e US-052): RN-14 + perfil que propõe ou autoriza #}
       {% if user.pode_ver_conteudo_pedagogico and user.pode_propor_intervencoes or user.pode_ver_conteudo_pedagogico and user.pode_autorizar_intervencoes %}
-      <li><a href="{% url 'intervencoes:listar' %}" class="{% if request.resolver_match.namespace == 'intervencoes' and request.resolver_match.url_name != 'minhas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'intervencoes' and request.resolver_match.url_name != 'minhas' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="relatorios" %}Intervenções</a></li>
+      <li><a href="{% url 'intervencoes:listar' %}" class="{% if request.resolver_match.namespace == 'intervencoes' and request.resolver_match.url_name != 'minhas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'intervencoes' and request.resolver_match.url_name != 'minhas' %} aria-current="page"{% endif %}><i data-lucide="clipboard-check"></i>Intervenções</a></li>
       {% endif %}
       {# Minhas intervenções (US-053): o tutor vê só as autorizadas a ele #}
       {% if user.eh_tutor %}
-      <li><a href="{% url 'intervencoes:minhas' %}" class="{% if request.resolver_match.url_name == 'minhas' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'minhas' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="relatorios" %}Minhas intervenções</a></li>
+      <li><a href="{% url 'intervencoes:minhas' %}" class="{% if request.resolver_match.url_name == 'minhas' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'minhas' %} aria-current="page"{% endif %}><i data-lucide="clipboard-check"></i>Minhas intervenções</a></li>
       {% endif %}
-      <li><a href="{% url 'turmas:lista' %}" class="{% if request.resolver_match.namespace == 'turmas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'turmas' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="turmas" %}Turmas</a></li>
+      <li><a href="{% url 'turmas:lista' %}" class="{% if request.resolver_match.namespace == 'turmas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'turmas' %} aria-current="page"{% endif %}><i data-lucide="graduation-cap"></i>Turmas</a></li>
       {# Dashboards e Relatórios: ativar quando os módulos existirem #}
       {% if user.pode_ver_indicadores %}
-      <li><a href="{% url 'encontros:indicadores' %}" class="{% if request.resolver_match.url_name == 'indicadores' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'indicadores' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="grafico" %}Indicadores</a></li>
-      <li><a href="#" class="disabled" aria-disabled="true" title="Em breve">{% include "_icones.html" with nome="relatorios" %}Relatórios</a></li>
+      <li><a href="{% url 'encontros:indicadores' %}" class="{% if request.resolver_match.url_name == 'indicadores' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'indicadores' %} aria-current="page"{% endif %}><i data-lucide="bar-chart-3"></i>Indicadores</a></li>
+      <li><a href="#" class="disabled" aria-disabled="true" title="Em breve"><i data-lucide="clipboard-check"></i>Relatórios</a></li>
       {% endif %}
+      {% if user.pode_gerenciar_usuarios or user.pode_ver_auditoria %}<li class="ml-grupo">Administração</li>{% endif %}
       {% if user.pode_gerenciar_usuarios %}
-      <li><a href="{% url 'usuarios:lista' %}" class="{% if request.resolver_match.namespace == 'usuarios' and request.resolver_match.url_name != 'auditoria' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'usuarios' and request.resolver_match.url_name != 'auditoria' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="config" %}Usuários</a></li>
+      <li><a href="{% url 'usuarios:lista' %}" class="{% if request.resolver_match.namespace == 'usuarios' and request.resolver_match.url_name != 'auditoria' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'usuarios' and request.resolver_match.url_name != 'auditoria' %} aria-current="page"{% endif %}><i data-lucide="user-cog"></i>Usuários</a></li>
       {% endif %}
       {# Auditoria (US-042): administrador e quem tem a permissão pode_ver_auditoria (gestor) #}
       {% if user.pode_gerenciar_usuarios or user.pode_ver_auditoria %}
-      <li><a href="{% url 'usuarios:auditoria' %}" class="{% if request.resolver_match.url_name == 'auditoria' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'auditoria' %} aria-current="page"{% endif %}>{% include "_icones.html" with nome="auditoria" %}Auditoria</a></li>
+      <li><a href="{% url 'usuarios:auditoria' %}" class="{% if request.resolver_match.url_name == 'auditoria' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'auditoria' %} aria-current="page"{% endif %}><i data-lucide="shield-alert"></i>Auditoria</a></li>
       {% endif %}
     </ul>
   </aside>
@@ -51,14 +54,15 @@
       <button class="ml-menu-btn" type="button" aria-label="Abrir menu" aria-controls="menu-lateral" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       </button>
-      <div class="ml-usuario">
-        <span class="d-none d-md-inline small">Olá, {{ user.get_full_name|default:user.username }}
-          <span class="text-muted">· {{ user.get_perfil_display }}{% if user.perfis_adicionais %} (+{{ user.perfis_adicionais|length }}){% endif %}</span></span>
-        <span class="ml-avatar">{{ user.username|slice:":2"|upper }}</span>
-        <a class="btn btn-link btn-sm text-decoration-none" href="{% url 'usuarios:senha' %}">Trocar senha</a>
-        <form method="post" action="{% url 'logout' %}">
-          {% csrf_token %}<button class="btn btn-outline-primary btn-sm">Sair</button>
-        </form>
+      <div class="tw text-sm truncate hidden sm:flex items-center gap-2"><span class="text-slate-400">Sistema Pedagógico</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i><span id="trilha" class="font-semibold text-slate-800"></span></div>
+      <div class="tw ml-auto flex items-center gap-3">
+        <div class="hidden md:block text-right leading-tight">
+          <p class="m-0 text-xs font-semibold text-slate-800">Olá, {{ user.get_full_name|default:user.username }}</p>
+          <p class="m-0 text-[11px] text-slate-500">{{ user.get_perfil_display }}{% if user.perfis_adicionais %} (+{{ user.perfis_adicionais|length }}){% endif %}</p>
+        </div>
+        <span class="w-9 h-9 rounded-full bg-brand-800 text-white text-xs font-bold flex items-center justify-center ring-2 ring-brand-100">{{ user.username|slice:":2"|upper }}</span>
+        <a href="{% url 'usuarios:senha' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-800 no-underline rounded-xl hover:bg-brand-50"><i data-lucide="key-round" class="w-3.5 h-3.5"></i>Trocar senha</a>
+        <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-solid border-slate-200 rounded-xl hover:bg-rose-50 hover:text-rose-700"><i data-lucide="log-out" class="w-3.5 h-3.5"></i>Sair</button></form>
       </div>
     </header>
     <main class="ml-conteudo {% block main_classe %}{% endblock %}">
@@ -69,6 +73,16 @@
     </main>
   </div>
   <script src="{% static 'js/menu.js' %}"></script>
+  <script src="{% static 'js/lucide.min.js' %}"></script>
+  <script>
+    lucide.createIcons();
+    var ativo = document.querySelector(".ml-nav a.ativo");
+    if (ativo) document.getElementById("trilha").textContent = ativo.textContent.trim();
+    // a busca ao vivo troca a lista: redesenha os ícones
+    var lista = document.getElementById("resultados");
+    if (lista) new MutationObserver(function () { if (lista.querySelector("i[data-lucide]")) lucide.createIcons(); }).observe(lista, { childList: true, subtree: true });
+  </script>
+  <script src="{% static 'js/interface.js' %}"></script>
   <script>
     // 1 hora sem mexer (mouse, teclado, rolagem): ao voltar para a aba, recarrega
     // e o servidor manda para o login. Também recarrega ao voltar pelo botão "Voltar".

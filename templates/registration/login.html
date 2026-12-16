@@ -4,15 +4,18 @@
 {% block layout %}
 <div class="ml-login">
   <div class="lado-marca">
+    <span class="topo"><i></i>Portal Pedagógico Integrado</span>
     <div>
       <img src="{% static 'img/logo-branco.png' %}" alt="Colégio Monteiro Lobato">
       <p>Juntos por uma educação ainda mais completa.</p>
     </div>
+    <small>© {% now "Y" %} Colégio Monteiro Lobato · Gestão Pedagógica &amp; Orientação Educacional</small>
   </div>
   <div class="lado-form">
     <div class="caixa">
-      <h1 class="h3 mb-1">Bem-vindo(a)</h1>
-      <p class="text-muted mb-4">Acesse o Sistema Pedagógico.</p>
+      <span class="selo">Acesso restrito</span>
+      <h1 class="mb-1">Bem-vindo(a)</h1>
+      <p class="text-muted mb-4">Acesse o Sistema Pedagógico com suas credenciais institucionais.</p>
       <form method="post">
         {% csrf_token %}
         {% if form.errors %}<div class="alert alert-danger">Usuário ou senha incorretos.</div>{% endif %}
@@ -22,19 +25,15 @@
             autocomplete="username" autofocus required>
         </div>
         <div class="mb-4">
-          <label class="form-label" for="id_password">Senha</label>
+          <div class="d-flex justify-content-between"><label class="form-label" for="id_password">Senha</label><a href="{% url 'password_reset' %}" class="small text-decoration-none">Esqueci minha senha</a></div>
           <input class="form-control form-control-lg" type="password" name="password" id="id_password"
             autocomplete="current-password" required>
         </div>
         <input type="hidden" name="next" value="{{ next }}">
-        <button class="btn btn-primary btn-lg w-100">Entrar</button>
+        <button class="btn btn-primary btn-lg w-100">Entrar no Sistema →</button>
 
       </form>
-
-      <div class="text-center mt-3">
-        <a href="{% url 'password_reset' %}" class="small text-decoration-none">Esqueci minha senha</a>
-      </div>
-      <p class="text-muted small mt-4 mb-0">O acesso é liberado pelo administrador. Se ainda não tem uma conta, peça o
+      <p class="aviso small mt-4 mb-0">O acesso é liberado pelo administrador. Se ainda não tem uma conta, peça o
         cadastro a ele.</p>
     </div>
   </div>

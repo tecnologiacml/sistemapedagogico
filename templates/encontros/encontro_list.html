@@ -39,6 +39,7 @@
         <th>Série</th>
         <th class="text-center">Encontros</th>
         <th>Último encontro</th>
+        {% if user.pode_editar_encontros %}<th class="text-end">Ação rápida</th>{% endif %}
       </tr>
     </thead>
     <tbody>
@@ -47,11 +48,12 @@
         <td><a href="{% url 'encontros:aluno' a.pk %}" class="text-decoration-none text-reset fw-semibold">{{ a.nome }}</a></td>
         <td>{{ a.ra|default:"—" }}</td>
         <td>{{ a.serie|default:"—" }}</td>
-        <td class="text-center">{{ a.total }}</td>
+        <td class="text-center"><span class="sit {% if a.total >= 4 %}sit-erro{% else %}sit-info{% endif %}">{{ a.total }}</span></td>
         <td>{{ a.ultimo|date:"d/m/Y" }} <span class="text-muted">(nº {{ a.ultimo_numero }})</span></td>
+        {% if user.pode_editar_encontros %}<td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-secondary" href="{% url 'encontros:criar' %}?aluno={{ a.pk }}">Registrar novo</a></td>{% endif %}
       </tr>
       {% empty %}
-      <tr><td colspan="5" class="text-center text-muted py-4">Nenhum encontro encontrado.</td></tr>
+      <tr><td colspan="6" class="text-center text-muted py-4">Nenhum encontro encontrado.</td></tr>
       {% endfor %}
     </tbody>
   </table>
