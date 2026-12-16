@@ -333,3 +333,6 @@ body .ini .ini-aniv .iniciais { display: grid; background: #740e1a; color: #fff;
 .ml-login .lado-form h1, .ml-login .lado-form h2, .ml-login .lado-form h3 { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; color: #0f172a; }
 .ml-login input[type=email], .ml-login input[type=password], .ml-login input[type=text] { width: 100%; padding: .8rem 1rem; border: 1px solid #cbd5e1; border-radius: .9rem; background: #f8fafc; margin-bottom: .5rem; }
 .ml-login .lado-form .btn-primary { width: 100%; padding: .8rem; }
+
+.ml-login .lado-form .btn { display: flex; align-items: center; justify-content: center; padding: .8rem; border-radius: .9rem; font-weight: 700; }
+.ml-login .lado-form .btn-outline-secondary { --bs-btn-color: #740e1a; --bs-btn-border-color: #e2e8f0; --bs-btn-hover-bg: #fdf2f4; --bs-btn-hover-color: #740e1a; --bs-btn-hover-border-color: #fce7eb; }
