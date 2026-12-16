@@ -5,7 +5,7 @@
 {% if user.precisa_trocar_senha %}
   <div class="alert alert-warning" role="alert">Você entrou com uma senha provisória. Crie uma senha só sua para continuar usando o sistema.</div>
 {% endif %}
-<form method="post" class="card card-body" style="max-width: 560px" novalidate>
+<form method="post" class="card ml-form card-body" novalidate>
   {% csrf_token %}
   {% for erro in form.non_field_errors %}<div class="alert alert-danger">{{ erro }}</div>{% endfor %}
   {% for campo in form %}
