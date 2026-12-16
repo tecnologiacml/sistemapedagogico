@@ -11,6 +11,7 @@
 {% else %}
   <h3>Link inválido</h3>
   <p>Este link é inválido ou expirou.</p>
-  <a href="{% url 'password_reset' %}">Solicitar um novo link</a>
+  <a class="btn btn-primary" href="{% url 'password_reset' %}">Solicitar um novo link</a>
+  <a class="btn btn-outline-secondary w-100 mt-2" href="{% url 'login' %}">Voltar ao login</a>
 {% endif %}
 {% endblock %}
