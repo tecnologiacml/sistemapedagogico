@@ -6,6 +6,7 @@ from django.db.models import Count, Max, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from apps.alunos.models import Aluno
 
 from apps.turmas.models import Matricula
 from apps.usuarios.auditoria import registrar_evento
@@ -311,19 +312,16 @@ def encerrar(request, pk):
     return redirect("questionarios:detalhe", pk=q.pk)
 
 
-# ---------- US-047: aplicação (tutor) ----------
-def _matriculas_alcancaveis(u):
-    """Matrículas ativas, em turmas ativas, de alunos sob a orientação deste tutor."""
-    return (
-        Matricula.objects.filter(
-            situacao=Matricula.Situacao.ATIVA, turma__ativa=True, aluno__responsavel_pedagogico=u
-        )
-        .select_related("aluno", "turma__unidade", "turma__ano_letivo", "turma__serie")
-        .order_by(
-            "-turma__ano_letivo__ano", "turma__unidade__nome", "turma__serie__ordem",
-            "turma__nome", "turma_id", "aluno__nome",
-        )
+def _alunos_do_orientador(u):
+    """Alunos sob a orientação deste tutor, com a turma atual (ou None)."""
+    alunos = list(Aluno.objects.filter(responsavel_pedagogico=u).order_by("nome"))
+    matriculas = (
+        Matricula.objects.filter(aluno__in=alunos, situacao=Matricula.Situacao.ATIVA, turma__ativa=True)
+        .select_related("turma__unidade", "turma__ano_letivo", "turma__serie")
+        .order_by("turma__ano_letivo__ano")
     )
+    turmas = {m.aluno_id: m.turma for m in matriculas}
+    return [(a, turmas.get(a.pk)) for a in alunos]
 
 
 @login_required
@@ -333,8 +331,8 @@ def aplicar(request, pk):
         return _negar(request)
     q = get_object_or_404(Questionario, pk=pk, situacao=S.APROVADO)
 
-    matriculas = list(_matriculas_alcancaveis(u))
-    permitidos = {m.aluno_id: m for m in matriculas}
+    alunos = _alunos_do_orientador(u)
+    permitidos = {a.pk: turma for a, turma in alunos}
     ja_receberam = set(
         AplicacaoAluno.objects.filter(aplicacao__questionario=q, aluno_id__in=permitidos)
         .values_list("aluno_id", flat=True)
@@ -346,7 +344,7 @@ def aplicar(request, pk):
     if request.method == "POST":
         marcados = {int(x) for x in request.POST.getlist("alunos") if x.isdigit()}
         if marcados - permitidos.keys():
-            return _negar(request)  # tentativa de alcançar aluno fora do vínculo (RNF-002)
+            return _negar(request)  # aluno fora da orientação
         if form.is_valid():
             if not marcados:
                 messages.error(request, "Marque ao menos um aluno.")
@@ -356,22 +354,22 @@ def aplicar(request, pk):
                         questionario=q, aplicado_por=u, prazo=form.cleaned_data["prazo"]
                     )
                     AplicacaoAluno.objects.bulk_create([
-                        AplicacaoAluno(aplicacao=ap, aluno_id=a, turma=permitidos[a].turma)
+                        AplicacaoAluno(aplicacao=ap, aluno_id=a, turma=permitidos[a])
                         for a in sorted(marcados)
                     ])
                     registrar_evento(u, A.QUEST_APLICADO, objeto=f"{_objeto(q)} · {len(marcados)} aluno(s)")
                 messages.success(request, f"Questionário aplicado a {len(marcados)} aluno(s).")
                 return redirect("questionarios:detalhe", pk=q.pk)
 
-    # agrupa por turma, na ordem já definida na consulta
-    grupos = []
-    for m in matriculas:
-        if not grupos or grupos[-1]["turma"].pk != m.turma_id:
-            grupos.append({"turma": m.turma, "itens": []})
-        grupos[-1]["itens"].append({
-            "aluno": m.aluno,
-            "ja_recebeu": m.aluno_id in ja_receberam,
-            "marcado": m.aluno_id in marcados,
+    grupos = {}
+    for aluno, turma in alunos:
+        chave = turma.pk if turma else None
+        grupo = grupos.setdefault(chave, {"turma": turma, "itens": []})
+        grupo["itens"].append({
+            "aluno": aluno,
+            "ja_recebeu": aluno.pk in ja_receberam,
+            "marcado": aluno.pk in marcados,
         })
+    ordenados = sorted(grupos.values(), key=lambda g: (g["turma"] is None, str(g["turma"])))
 
-    return render(request, "questionarios/aplicar.html", {"form": form, "q": q, "grupos": grupos})
+    return render(request, "questionarios/aplicar.html", {"form": form, "q": q, "grupos": ordenados})
