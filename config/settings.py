@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'apps.turmas',
     "apps.intervencoes",
     'apps.questionarios',
+    "apps.portal_aluno",
 ]
 
 # Encerra a sessão após 1 hora sem usar o sistema
@@ -64,6 +65,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'apps.usuarios.middleware.TrocaSenhaObrigatoriaMiddleware',
+    'apps.usuarios.middleware.AlunoSoAreaDoAlunoMiddleware',
     'apps.usuarios.cache.NaoGuardarEmCacheMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -183,6 +185,13 @@ PASSWORD_RESET_TIMEOUT = 60 * 60
 
 # Autenticação
 AUTH_USER_MODEL = 'usuarios.Usuario'
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',            # nome de usuário (equipe)
+    'apps.usuarios.backends.LoginPorRaOuCpfBackend',        # aluno: RA ou CPF
+]
+# Acesso de alunos (US-048). Só ligue depois da aprovação da direção e do consentimento dos
+# responsáveis (EN-12). Com False, o sistema não cria contas de aluno nem redefine senhas delas.
+PERFIL_ALUNO_HABILITADO = os.environ.get('PERFIL_ALUNO_HABILITADO', 'False') == 'True'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'login'

@@ -20,7 +20,8 @@ class InicioTests(TestCase):
         self.assertContains(r, "Calendário")
         self.assertContains(r, "Atividades Recentes")
         self.assertContains(r, "Aniversariantes da Semana")
-        self.assertContains(r, "Dashboards")  # no menu lateral
+        self.assertContains(r, "Indicadores")  # no menu lateral
+        #self.assertContains(r, "Dashboards")  # no menu lateral
         for removido in ("Buscar por aluno", "Alunos ativos", "Alunos por turma", "Mais do que ensinar", "Educação"):
             self.assertNotContains(r, removido)
         self.assertNotContains(r, "Usuários")  # item só do administrador

@@ -54,6 +54,9 @@ EXIGE = {
     "encontros:criar": "pode_editar_encontros",
     "encontros:buscar_aluno": "pode_editar_encontros",
     "encontros:exportar": "pode_exportar_dados",
+    # Indicadores (US-028 e US-036): só números agregados, para quem consulta indicadores.
+    "encontros:indicadores": "pode_ver_indicadores",
+    "encontros:indicadores_orientacao": "pode_ver_indicadores",
     # Importações por planilha.
     "importacao:importar": "pode_importar_planilhas",
     "importacao:modelo": "pode_importar_planilhas",
@@ -69,6 +72,8 @@ EXIGE = {
     "usuarios:lista": "pode_gerenciar_usuarios",
     "usuarios:criar": "pode_gerenciar_usuarios",
     "usuarios:editar": "pode_gerenciar_usuarios",
+    "usuarios:excluir": "pode_gerenciar_usuarios",
+    "usuarios:acesso_aluno": "pode_gerenciar_acesso_aluno",  # criar acesso / redefinir senha de aluno
     "usuarios:auditoria": _admin_ou_auditor,
     "usuarios:senha": None,  # trocar a própria senha: qualquer pessoa logada
     # Intervenções (RN-14 e RN-15): propor, autorizar e aplicar são papéis diferentes.
@@ -81,6 +86,8 @@ EXIGE = {
     "intervencoes:devolver": "pode_autorizar_intervencoes",
     "intervencoes:minhas": "eh_tutor",
     "intervencoes:aplicar": "eh_tutor",
+    # Portal do aluno (US-048): só a conta de aluno tem esta permissão.
+    "portal_aluno:inicio": "pode_responder_questionarios",
 }
 
 
@@ -99,6 +106,18 @@ def listar_rotas(padroes=None, ns=""):
 def url_de(nome):
     params = dict(listar_rotas())[nome]
     return reverse(nome, kwargs={p: 999999 for p in params})
+
+
+def foi_barrado(usuario, resposta):
+    """403 em geral. A conta de aluno é desviada (302) para a própria área pelo
+    AlunoSoAreaDoAlunoMiddleware, que age antes da checagem da view: isso também é barrar."""
+    if resposta.status_code == 403:
+        return True
+    return (
+        usuario.eh_aluno
+        and resposta.status_code == 302
+        and resposta["Location"] == reverse("portal_aluno:inicio")
+    )
 
 
 def deve_passar(usuario, regra):
@@ -159,11 +178,15 @@ class AutorizacaoPorPerfilTests(TestCase):
             self.client.force_login(usuario)
             for nome, regra in EXIGE.items():
                 with self.subTest(perfil=perfil.value, rota=nome):
-                    status = self.client.get(url_de(nome)).status_code
+                    resposta = self.client.get(url_de(nome))
                     if deve_passar(usuario, regra):
-                        self.assertNotEqual(status, 403, "devia ter passado")
+                        self.assertNotEqual(resposta.status_code, 403, "devia ter passado")
                     else:
-                        self.assertEqual(status, 403, "devia ter sido barrado")
+                        self.assertTrue(
+                            foi_barrado(usuario, resposta),
+                            f"devia ter sido barrado, mas veio {resposta.status_code} "
+                            f"{resposta.get('Location', '')}",
+                        )
 
     # ---- regras que não podem mudar sem ninguém perceber ----
     def test_secretaria_nao_ve_conteudo_de_encontros_rn14(self):
@@ -212,6 +235,45 @@ class AutorizacaoPorPerfilTests(TestCase):
         }
         self.assertEqual(self.client.post(reverse("usuarios:criar"), dados).status_code, 403)
         self.assertFalse(Usuario.objects.filter(username="intruso").exists())
+
+    # ---- conta de aluno: só a própria área, a troca de senha e a saída (RNF-002 / US-048) ----
+    def test_aluno_so_abre_a_propria_area(self):
+        """Toda tela que não é do aluno devolve para a área dele, inclusive o início e a lista de alunos."""
+        aluno = self.usuario(P.ALUNO)
+        self.client.force_login(aluno)
+        liberadas = {"portal_aluno:inicio", "usuarios:senha"}
+        for nome in EXIGE:
+            if nome in liberadas:
+                continue
+            with self.subTest(rota=nome):
+                r = self.client.get(url_de(nome))
+                self.assertEqual(r.status_code, 302, "o aluno não pode abrir esta tela")
+                self.assertEqual(r["Location"], reverse("portal_aluno:inicio"))
+
+    def test_aluno_abre_a_area_dele_e_troca_a_senha(self):
+        self.client.force_login(self.usuario(P.ALUNO))
+        r = self.client.get(reverse("portal_aluno:inicio"))
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, self.aluno.nome)  # nada de outro aluno na tela
+        self.assertEqual(self.client.get(reverse("usuarios:senha")).status_code, 200)
+
+    def test_aluno_nao_grava_nada_com_post_direto(self):
+        self.client.force_login(self.usuario(P.ALUNO))
+        dados = {"nome": "Intruso", "data_nascimento": "2011-02-03", "unidade": "Centro", "responsavel_opcao": "nenhum"}
+        r = self.client.post(reverse("alunos:criar"), dados)
+        self.assertEqual((r.status_code, r["Location"]), (302, reverse("portal_aluno:inicio")))
+        self.assertFalse(Aluno.objects.filter(nome="Intruso").exists())
+        r = self.client.post(reverse("encontros:criar"), {"aluno": self.aluno.pk})
+        self.assertEqual((r.status_code, r["Location"]), (302, reverse("portal_aluno:inicio")))
+        self.assertEqual(self.aluno.encontros.count(), 0)
+
+    def test_so_a_conta_so_de_aluno_fica_presa_na_area_do_aluno(self):
+        """Equipe nunca é desviada para o portal do aluno."""
+        for perfil in (P.ADMINISTRADOR, P.COORDENACAO, P.GESTOR, P.ORIENTADOR, P.SECRETARIA, P.ANALISTA):
+            with self.subTest(perfil=perfil.value):
+                self.client.force_login(self.por_perfil[perfil])
+                r = self.client.get(reverse("alunos:lista"))
+                self.assertEqual(r.status_code, 200)
 
     # ---- liberações extras abrem só o que foram feitas para abrir ----
     def test_liberacao_extra_de_importar_vale_so_para_importar(self):

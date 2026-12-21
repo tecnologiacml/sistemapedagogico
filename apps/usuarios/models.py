@@ -24,15 +24,17 @@ class Usuario(AbstractUser):
         ORIENTADOR = "orientador", "Orientador"
         SECRETARIA = "secretaria", "Secretaria escolar"
         ANALISTA = "analista", "Analista pedagógico"
-        # Proposto (US-048): só é atribuível depois que a direção aprovar o escopo e os
-        # responsáveis consentirem (EN-12). Ligue com PERFIL_ALUNO_HABILITADO = True no settings.
+        # Proposto (US-048): só funciona depois que a direção aprovar o escopo e os responsáveis
+        # consentirem (EN-12). Ligue com PERFIL_ALUNO_HABILITADO=True no .env.
         ALUNO = "aluno", "Aluno"
 
         @classmethod
         def atribuiveis(cls):
-            """Perfis que o administrador pode atribuir hoje (Aluno só se estiver habilitado)."""
-            habilitado = getattr(settings, "PERFIL_ALUNO_HABILITADO", False)
-            return [(v, r) for v, r in cls.choices if v != cls.ALUNO or habilitado]
+            """Perfis que o administrador escolhe na tela de Usuários.
+
+            Aluno nunca aparece aqui: a conta do aluno nasce do cadastro do aluno (login = RA ou CPF).
+            """
+            return [(v, r) for v, r in cls.choices if v != cls.ALUNO]
 
     # Funcionalidades que o administrador pode liberar avulsas (chave = nome da propriedade pode_*).
     # Ficam de fora de propósito: "gerenciar usuários" (só Administrador) e
@@ -51,6 +53,7 @@ class Usuario(AbstractUser):
         "pode_criar_questionarios": "Criar e editar questionários",
         "pode_aprovar_questionarios": "Aprovar ou devolver questionários",
         "pode_aplicar_questionarios": "Aplicar questionários aos alunos",
+        "pode_gerenciar_acesso_aluno": "Criar acesso e redefinir a senha de alunos",
     }
 
     # Funcionalidades que só o perfil concede (não podem ser liberadas como extra).
@@ -58,21 +61,25 @@ class Usuario(AbstractUser):
 
     # Funcionalidades de edição (usadas só para o texto de nivel_acesso).
     _EDICAO = {"pode_editar_alunos", "pode_editar_encontros", "pode_excluir_alunos",
-               "pode_importar_planilhas", "pode_propor_intervencoes", "pode_autorizar_intervencoes", "pode_gerenciar_turmas"}
+               "pode_importar_planilhas", "pode_propor_intervencoes", "pode_autorizar_intervencoes",
+               "pode_gerenciar_turmas", "pode_criar_questionarios", "pode_aprovar_questionarios",
+               "pode_aplicar_questionarios", "pode_gerenciar_acesso_aluno"}
 
     # O que cada perfil já inclui por padrão.
     FUNCIONALIDADES_DO_PERFIL = {
         Perfil.ADMINISTRADOR: {
-            "pode_editar_alunos", "pode_gerenciar_turmas","pode_editar_encontros", "pode_excluir_alunos", "pode_gerenciar_usuarios",
-            "pode_importar_planilhas", "pode_ver_conteudo_pedagogico", "pode_criar_questionarios" , "pode_aprovar_questionarios","pode_aplicar_questionarios"
+            "pode_editar_alunos", "pode_gerenciar_turmas", "pode_editar_encontros", "pode_excluir_alunos",
+            "pode_gerenciar_usuarios", "pode_importar_planilhas", "pode_ver_conteudo_pedagogico",
+            "pode_gerenciar_acesso_aluno",
         },
-        Perfil.ORIENTADOR: {"pode_editar_alunos", "pode_aplicar_questionarios", "pode_editar_encontros", "pode_ver_conteudo_pedagogico",
-                            "pode_ver_indicadores"},
-        Perfil.COORDENACAO: {"pode_autorizar_intervencoes", "pode_aprovar_questionarios","pode_ver_indicadores", "pode_ver_conteudo_pedagogico"},
+        Perfil.ORIENTADOR: {"pode_editar_alunos", "pode_aplicar_questionarios", "pode_editar_encontros",
+                            "pode_ver_conteudo_pedagogico", "pode_ver_indicadores"},
+        Perfil.COORDENACAO: {"pode_autorizar_intervencoes", "pode_aprovar_questionarios", "pode_ver_indicadores",
+                             "pode_ver_conteudo_pedagogico", "pode_gerenciar_acesso_aluno"},
         Perfil.GESTOR: {"pode_ver_indicadores", "pode_ver_auditoria", "pode_ver_conteudo_pedagogico"},
         Perfil.SECRETARIA: {"pode_editar_alunos", "pode_importar_planilhas", "pode_gerenciar_turmas"},
-        Perfil.ANALISTA: {"pode_propor_intervencoes","pode_criar_questionarios", "pode_ver_indicadores", "pode_exportar_dados",
-                          "pode_ver_conteudo_pedagogico"},
+        Perfil.ANALISTA: {"pode_propor_intervencoes", "pode_criar_questionarios", "pode_ver_indicadores",
+                          "pode_exportar_dados", "pode_ver_conteudo_pedagogico"},
         Perfil.ALUNO: {"pode_responder_questionarios"},
     }
 
@@ -197,6 +204,15 @@ class Usuario(AbstractUser):
     @property
     def pode_responder_questionarios(self):
         return self.tem_funcionalidade("pode_responder_questionarios")
+
+    @property
+    def pode_gerenciar_acesso_aluno(self):
+        return self.tem_funcionalidade("pode_gerenciar_acesso_aluno")
+
+    @property
+    def eh_aluno(self):
+        """Conta de aluno: só enxerga a própria área (ver AlunoSoAreaDoAlunoMiddleware)."""
+        return self.perfis == {self.Perfil.ALUNO.value}
 
     @property
     def eh_tutor(self):
