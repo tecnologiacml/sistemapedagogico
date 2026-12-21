@@ -28,7 +28,7 @@
   <div class="grupo bg-white rounded-2xl border border-solid border-slate-200 p-5 space-y-3">
     <label class="flex items-center gap-3 font-semibold text-slate-900">
       <input type="checkbox" class="marcar-turma">
-      <span>{{ g.turma.nome }} · {{ g.turma.serie }} · {{ g.turma.unidade }} · {{ g.turma.ano_letivo }}</span>
+     <span>{% if g.turma %}{{ g.turma.nome }} · {{ g.turma.serie }} · {{ g.turma.unidade }} · {{ g.turma.ano_letivo }}{% else %}Sem turma{% endif %}</span>
     </label>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
       {% for i in g.itens %}
