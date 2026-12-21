@@ -17,6 +17,10 @@
   <aside class="ml-sidebar" id="menu-lateral" aria-label="Menu principal">
     <a href="{% url 'home' %}"><img class="logo" src="{% static 'img/logo-branco.png' %}" alt="Colégio Monteiro Lobato"></a>
     <ul class="ml-nav">
+      {% if user.eh_aluno %}
+      <li class="ml-grupo">Aluno</li>
+      <li><a href="{% url 'portal_aluno:inicio' %}" class="{% if request.resolver_match.namespace == 'portal_aluno' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'portal_aluno' %} aria-current="page"{% endif %}><i data-lucide="home"></i>Início</a></li>
+      {% else %}
       <li class="ml-grupo">Pedagógico</li>
       <li><a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}><i data-lucide="home"></i>Início</a></li>
       <li><a href="{% url 'alunos:lista' %}" class="{% if request.resolver_match.namespace == 'alunos' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'alunos' %} aria-current="page"{% endif %}><i data-lucide="users"></i>Alunos</a></li>
@@ -45,6 +49,7 @@
       {% if user.pode_gerenciar_usuarios or user.pode_ver_auditoria %}
       <li><a href="{% url 'usuarios:auditoria' %}" class="{% if request.resolver_match.url_name == 'auditoria' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'auditoria' %} aria-current="page"{% endif %}><i data-lucide="shield-alert"></i>Auditoria</a></li>
       {% endif %}
+      {% endif %}
     </ul>
   </aside>
   <div class="ml-overlay" hidden></div>
@@ -60,7 +65,7 @@
           <p class="m-0 text-xs font-semibold text-slate-800">Olá, {{ user.get_full_name|default:user.username }}</p>
           <p class="m-0 text-[11px] text-slate-500">{{ user.get_perfil_display }}{% if user.perfis_adicionais %} (+{{ user.perfis_adicionais|length }}){% endif %}</p>
         </div>
-        <span class="w-9 h-9 rounded-full bg-brand-800 text-white text-xs font-bold flex items-center justify-center ring-2 ring-brand-100">{{ user.username|slice:":2"|upper }}</span>
+        <span class="w-9 h-9 rounded-full bg-brand-800 text-white text-xs font-bold flex items-center justify-center ring-2 ring-brand-100">{% with nome=user.get_full_name|default:user.username %}{{ nome|slice:":2"|upper }}{% endwith %}</span>
         <a href="{% url 'usuarios:senha' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-800 no-underline rounded-xl hover:bg-brand-50"><i data-lucide="key-round" class="w-3.5 h-3.5"></i>Trocar senha</a>
         <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}<button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-solid border-slate-200 rounded-xl hover:bg-rose-50 hover:text-rose-700"><i data-lucide="log-out" class="w-3.5 h-3.5"></i>Sair</button></form>
       </div>

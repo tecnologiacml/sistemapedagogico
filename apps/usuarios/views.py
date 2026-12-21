@@ -1,13 +1,17 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import PasswordChangeView
+from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetConfirmView
 from django.db import transaction
 from django.db.models import ProtectedError, Q
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, ListView, TemplateView, UpdateView
 from django.utils.dateparse import parse_date
 
+from apps.alunos.models import Aluno
+
+from . import acesso_aluno
 from .auditoria import dados_iniciais, diferencas, registrar, snapshot
 from .forms import SenhaForm, UsuarioCriarForm, UsuarioEditarForm
 from .mixins import PerfilRequiredMixin
@@ -26,6 +30,7 @@ class UsuarioListView(_SoAdministrador, ListView):
     paginate_by = 20
 
     def _filtrar(self, qs):
+        qs = qs.exclude(perfil=Usuario.Perfil.ALUNO)  # contas de aluno têm tela própria (acesso do aluno)
         q = self.request.GET.get("q", "").strip()
         if q:
             qs = qs.filter(
@@ -72,6 +77,9 @@ class UsuarioUpdateView(_SoAdministrador, UpdateView):
         kwargs["usuario_logado"] = self.request.user
         return kwargs
 
+    def get_queryset(self):
+        return Usuario.objects.exclude(perfil=Usuario.Perfil.ALUNO)
+
     def get_object(self, queryset=None):
         usuario = super().get_object(queryset)
         # foto de antes de o formulário mexer na instância
@@ -99,6 +107,7 @@ class UsuarioDeleteView(_SoAdministrador, DeleteView):
         return (
             Usuario.objects.filter(is_active=False, is_superuser=False)
             .exclude(pk=self.request.user.pk)
+            .exclude(perfil=Usuario.Perfil.ALUNO)
         )
 
     def post(self, request, *args, **kwargs):
@@ -185,6 +194,60 @@ class AuditoriaListView(PerfilRequiredMixin, ListView):
         return ctx
 
 
+class EntradaView(LoginView):
+    """Tela de entrada: antes do formulário, a pessoa escolhe se entra como aluno(a) ou como equipe da escola.
+
+    - Com o acesso de alunos desligado (PERFIL_ALUNO_HABILITADO=False) a tela é a de sempre, um formulário só.
+    - Com ele ligado: /login/ mostra a escolha; /login/?tipo=aluno e /login/?tipo=equipe mostram cada formulário.
+    - Cada formulário só aceita o seu público: a conta de aluno não entra pela equipe, e a conta da equipe
+      não entra pelo formulário do aluno. É conforto e clareza: a barreira de verdade continua no
+      servidor (AlunoSoAreaDoAlunoMiddleware e as permissões de cada tela).
+    - Um POST sem "tipo" (links e favoritos antigos) funciona como antes.
+    """
+
+    template_name = "registration/login.html"
+    redirect_field_name = "ignorar"
+    TIPOS = ("aluno", "equipe")
+
+    @staticmethod
+    def _aluno_habilitado():
+        return getattr(settings, "PERFIL_ALUNO_HABILITADO", False)
+
+    def _pedido(self, origem):
+        valor = (origem.get("tipo") or "").strip()
+        return valor if valor in self.TIPOS else ""
+
+    def _tipo_postado(self):
+        """"aluno" ou "equipe" quando o formulário veio de uma das duas entradas; vazio nos demais casos."""
+        return self._pedido(self.request.POST) if self._aluno_habilitado() else ""
+
+    def tipo_da_tela(self):
+        """"escolha", "aluno", "equipe" ou "geral" (formulário único, como antes)."""
+        if not self._aluno_habilitado():
+            return "geral"
+        if self.request.method == "POST":
+            return self._pedido(self.request.POST) or "geral"
+        return self._pedido(self.request.GET) or "escolha"
+
+    def form_valid(self, form):
+        tipo = self._tipo_postado()
+        usuario = form.get_user()
+        if tipo == "aluno" and not usuario.eh_aluno:
+            form.add_error(None, "Entrada de aluno recusada.")  # na tela: mensagem genérica de senha incorreta
+            return self.form_invalid(form)
+        if tipo == "equipe" and usuario.eh_aluno:
+            self._equipe_com_conta_de_aluno = True
+            form.add_error(None, "Entrada da equipe recusada.")
+            return self.form_invalid(form)
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["tipo"] = self.tipo_da_tela()
+        ctx["equipe_com_conta_de_aluno"] = getattr(self, "_equipe_com_conta_de_aluno", False)
+        return ctx
+
+
 class SenhaView(LoginRequiredMixin, PasswordChangeView):
     """Qualquer pessoa logada troca a própria senha. Quem entrou com senha provisória é levado até aqui."""
 
@@ -201,3 +264,56 @@ class SenhaView(LoginRequiredMixin, PasswordChangeView):
         registrar(usuario, usuario, RegistroAuditoria.Acao.SENHA_ALTERADA)
         messages.success(self.request, "Senha alterada com sucesso.")
         return resposta
+
+class RedefinirSenhaConfirmaView(PasswordResetConfirmView):
+    """Fim do "esqueci minha senha" por e-mail: a senha nova é da própria pessoa, então não pede troca de novo."""
+
+    def form_valid(self, form):
+        resposta = super().form_valid(form)
+        Usuario.objects.filter(pk=form.user.pk, precisa_trocar_senha=True).update(precisa_trocar_senha=False)
+        return resposta
+
+
+class AcessoAlunoView(PerfilRequiredMixin, TemplateView):
+    """Criar o acesso do aluno, gerar nova senha provisória e ativar/desativar a conta.
+
+    A senha provisória aparece UMA vez, na resposta ao clique (não é guardada em texto em lugar nenhum).
+    """
+
+    permissao = "pode_gerenciar_acesso_aluno"
+    template_name = "usuarios/acesso_aluno.html"
+
+    def _aluno(self):
+        return get_object_or_404(Aluno.objects.select_related("usuario"), pk=self.kwargs["pk"])
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        aluno = kwargs.get("aluno") or self._aluno()
+        ctx.update({
+            "aluno": aluno,
+            "conta": aluno.usuario,
+            "habilitado": acesso_aluno.habilitado(),
+            "identificador": acesso_aluno.login_do_aluno(aluno),
+        })
+        return ctx
+
+    def post(self, request, *args, **kwargs):
+        aluno = self._aluno()
+        acao = request.POST.get("acao", "")
+        extra = {}
+        try:
+            if acao == "criar":
+                conta, senha = acesso_aluno.criar_acesso(aluno, request.user)
+                extra = {"senha_provisoria": senha, "sucesso": "Acesso criado."}
+            elif acao == "nova_senha":
+                conta, senha = acesso_aluno.nova_senha_provisoria(aluno, request.user)
+                extra = {"senha_provisoria": senha, "sucesso": "Nova senha provisória gerada."}
+            elif acao in ("ativar", "desativar"):
+                acesso_aluno.definir_situacao(aluno, request.user, ativo=(acao == "ativar"))
+                extra = {"sucesso": "Acesso ativado." if acao == "ativar" else "Acesso desativado."}
+            else:
+                raise acesso_aluno.ErroAcesso("Ação inválida.")
+        except acesso_aluno.ErroAcesso as erro:
+            extra = {"erro": str(erro)}
+        aluno = self._aluno()  # recarrega: a conta pode ter sido criada agora
+        return self.render_to_response(self.get_context_data(aluno=aluno, **extra))
