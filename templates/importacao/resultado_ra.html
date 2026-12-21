@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Resultado da importação de RA · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Resultado da importação de RA</h1>
+  <span class="text-muted">{{ imp.arquivo_nome }} · {{ imp.get_status_display }}</span>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Alunos atualizados com RA</div><div class="h3 mb-0 text-success">{{ imp.qtd_atualizados }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Não gravados</div><div class="h3 mb-0 text-danger">{{ imp.qtd_rejeitados }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Linhas lidas</div><div class="h3 mb-0">{{ imp.total_linhas }}</div>
+  </div></div></div>
+</div>
+
+{% if rejeitadas %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Não gravados</h2>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'importacao:problemas_ra_csv' imp.pk %}">Baixar CSV</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Linha</th><th>Nome</th><th>RA</th><th>Motivo</th></tr></thead>
+      <tbody>
+        {% for l in rejeitadas %}
+        <tr><td>{{ l.numero_linha }}</td><td>{{ l.nome|default:"—" }}</td><td>{{ l.ra|default:"—" }}</td><td class="text-danger">{{ l.motivo }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endif %}
+
+<div class="d-flex gap-2">
+  <a class="btn btn-primary" href="{% url 'importacao:importar_ra' %}">Nova importação de RA</a>
+  <a class="btn btn-outline-secondary" href="{% url 'alunos:lista' %}">Ver alunos</a>
+  <a class="btn btn-outline-secondary" href="{% url 'importacao:historico' %}">Histórico</a>
+</div>
+{% endblock %}

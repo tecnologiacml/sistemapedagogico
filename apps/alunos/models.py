@@ -3,10 +3,35 @@ from datetime import date
 from django.conf import settings
 from django.db import models
 
+from .textos import maiusculo
 from .validators import validar_cpf
 
 
-class Responsavel(models.Model):
+class MaiusculasMixin:
+    """Garante, em QUALQUER caminho que use .save() (formulário, importação, admin, shell),
+    que os campos de texto listados em CAMPOS_MAIUSCULOS sejam gravados em MAIÚSCULAS.
+
+    Não cobre QuerySet.update() nem bulk_create(): para dados antigos use o comando
+    `python manage.py padronizar_maiusculas`.
+    """
+
+    CAMPOS_MAIUSCULOS = ()
+
+    def padronizar_maiusculas(self):
+        for campo in self.CAMPOS_MAIUSCULOS:
+            valor = getattr(self, campo, None)
+            if isinstance(valor, str) and valor:
+                setattr(self, campo, maiusculo(valor))
+
+    def save(self, *args, **kwargs):
+        self.padronizar_maiusculas()
+        super().save(*args, **kwargs)
+
+
+class Responsavel(MaiusculasMixin, models.Model):
+    # E-mail, celular e CEP NÃO entram: e-mail precisa ficar em minúsculo.
+    CAMPOS_MAIUSCULOS = ("nome", "endereco", "bairro")
+
     nome = models.CharField(max_length=255)
     email = models.CharField(max_length=255, null=True, blank=True)
     celular = models.CharField(max_length=30, null=True, blank=True)
@@ -22,7 +47,10 @@ class Responsavel(models.Model):
         return self.nome
 
 
-class Aluno(models.Model):
+class Aluno(MaiusculasMixin, models.Model):
+    # "unidade" NÃO entra: seus valores são choices ("Centro", "Chiara") e quebrariam.
+    # "serie": se a tabela Serie usa "3ª Série", compare/padronize lá também (ou tire "serie" daqui).
+    CAMPOS_MAIUSCULOS = ("nome", "endereco", "bairro", "cidade", "serie")
 
     class Unidade(models.TextChoices):
         CENTRO = "Centro", "Centro"

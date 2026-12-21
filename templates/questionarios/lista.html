@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Questionários · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="tw space-y-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <h1 class="m-0">Questionários</h1>
+    <p class="text-sm text-slate-500 mt-1 mb-0">Crie, aprove e aplique questionários aos alunos.</p>
+  </div>
+  <div class="flex flex-wrap gap-2.5">
+    {% if user.pode_criar_questionarios %}<a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-brand-800 text-white hover:bg-brand-900" href="{% url 'questionarios:criar' %}"><i data-lucide="plus" class="w-4 h-4"></i>Novo questionário</a>{% endif %}
+  </div>
+</div>
+
+{% if aguardando %}
+<div class="bg-white rounded-2xl border border-solid border-slate-200 p-5 space-y-3">
+  <h2 class="m-0 text-base">Aguardando a sua decisão ({{ aguardando|length }})</h2>
+  {% for x in aguardando %}
+  <a class="flex items-center justify-between px-4 py-3 rounded-xl border border-solid border-slate-200 no-underline hover:bg-slate-50" href="{% url 'questionarios:detalhe' x.pk %}">
+    <span class="font-semibold text-slate-800">{{ x.titulo }}</span>
+    <span class="text-xs text-slate-500">por {{ x.criado_por.get_full_name|default:x.criado_por.username }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="get" class="bg-white rounded-2xl border border-solid border-slate-200 p-5 flex flex-wrap items-end gap-3">
+  <div>
+    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1" for="f-situacao">Situação</label>
+    <select class="w-full px-3 py-2 bg-slate-50 border border-solid border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-brand-800" id="f-situacao" name="situacao">
+      <option value="">Todas</option>
+      {% for valor, rotulo in situacoes %}<option value="{{ valor }}" {% if valor == situacao_sel %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50">Filtrar</button>
+  <a class="text-xs font-semibold text-brand-800" href="{% url 'questionarios:lista' %}">Limpar</a>
+</form>
+
+<div class="bg-white rounded-2xl border border-solid border-slate-200 overflow-x-auto">
+<table class="w-full text-left text-sm">
+  <thead class="bg-slate-50"><tr>
+    <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Título</th>
+    <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Situação</th>
+    <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Perguntas</th>
+    <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Criado por</th>
+    <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Atualizado</th>
+    <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800 text-right">Ações</th>
+  </tr></thead>
+  <tbody>
+  {% for x in questionarios %}
+    <tr class="border-0 border-t border-solid border-slate-100 hover:bg-slate-50">
+      <td class="px-5 py-3.5 font-semibold text-slate-900">{{ x.titulo }}</td>
+      <td class="px-5 py-3.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 text-brand-800">{{ x.get_situacao_display }}</span></td>
+      <td class="px-5 py-3.5 text-slate-700">{{ x.n_perguntas }}</td>
+      <td class="px-5 py-3.5 text-slate-700">{{ x.criado_por.get_full_name|default:x.criado_por.username }}</td>
+      <td class="px-5 py-3.5 text-xs text-slate-500">{{ x.atualizado_em|date:"d/m/Y H:i" }}</td>
+      <td class="px-5 py-3.5 text-right"><a class="inline-flex p-2 rounded-xl border border-solid border-slate-200 text-slate-600 hover:bg-brand-50 hover:text-brand-800" href="{% url 'questionarios:detalhe' x.pk %}" aria-label="Abrir {{ x.titulo }}"><i data-lucide="eye" class="w-4 h-4"></i></a></td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="py-12 text-center text-slate-500">Nenhum questionário encontrado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+{% endblock %}

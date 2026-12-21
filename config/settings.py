@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'apps.importacao',
     'apps.turmas',
     "apps.intervencoes",
+    'apps.questionarios',
     "apps.portal_aluno",
 ]
 
@@ -122,6 +123,7 @@ if 'test' in sys.argv:
         'encontros': None,
         'importacao': None,
         'intervencoes': None,
+        'questionarios': None,
     }
 
 

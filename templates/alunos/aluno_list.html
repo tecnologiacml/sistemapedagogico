@@ -9,7 +9,10 @@
     <p class="text-sm text-slate-500 mt-1 mb-0">Gerencie matrículas, prontuários pedagógicos e responsáveis.</p>
   </div>
   <div class="flex flex-wrap gap-2.5">
-    {% if user.pode_importar_planilhas %}<a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50" href="{% url 'importacao:importar' %}"><i data-lucide="upload" class="w-4 h-4"></i>Importar alunos (via CSV)</a>{% endif %}
+    {% if user.pode_importar_planilhas %}
+    <a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50" href="{% url 'importacao:importar' %}"><i data-lucide="upload" class="w-4 h-4"></i>Importar alunos</a>
+    <a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50" href="{% url 'importacao:importar_ra' %}"><i data-lucide="upload" class="w-4 h-4"></i>Importar RA</a>
+    {% endif %}
     {% if user.pode_editar_alunos %}<a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-brand-800 text-white hover:bg-brand-900" href="{% url 'alunos:criar' %}"><i data-lucide="plus" class="w-4 h-4"></i>Novo aluno</a>{% endif %}
   </div>
 </div>

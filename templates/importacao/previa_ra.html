@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block titulo %}Prévia do RA · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">Prévia da importação de RA</h1>
+    <span class="text-muted small">{{ imp.arquivo_nome }}</span>
+  </div>
+</div>
+
+<div class="alert alert-info">
+  <strong>Confira antes de gravar.</strong> Linhas com problema <strong>não alteram nada</strong>:
+  vincule o aluno manualmente, remova a linha ou baixe o CSV com os problemas.
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">RAs a gravar</div><div class="h3 text-success mb-0">{{ imp.total_validas }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Não encontrados</div><div class="h3 text-danger mb-0">{{ resumo.nao_encontrado }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Ambíguos</div><div class="h3 text-warning mb-0">{{ resumo.ambiguo }}</div>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body">
+    <div class="text-muted small">Conflitos / inválidos</div><div class="h3 text-danger mb-0">{{ resumo.conflito|add:resumo.invalido }}</div>
+  </div></div></div>
+</div>
+
+{% if imp.colunas_ignoradas %}
+<div class="alert alert-secondary"><strong>Colunas ignoradas:</strong> {{ imp.colunas_ignoradas }}</div>
+{% endif %}
+
+{% if rejeitadas %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0 text-danger">Linhas com problema ({{ rejeitadas|length }})</h2>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'importacao:problemas_ra_csv' imp.pk %}">Baixar CSV de problemas</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead><tr><th>Aba</th><th>Linha</th><th>Nome (planilha)</th><th>RA</th><th>Tipo</th><th>Motivo</th><th class="text-center">Ações</th></tr></thead>
+      <tbody>
+        {% for l in rejeitadas %}
+        <tr>
+          <td>{{ l.dados.aba|default:"—" }}</td>
+          <td>{{ l.numero_linha }}</td>
+          <td>{{ l.nome|default:"—" }}{% if l.dados.serie %}<div class="small text-muted">{{ l.dados.serie }}</div>{% endif %}</td>
+          <td>{{ l.ra|default:"—" }}</td>
+          <td><span class="badge text-bg-secondary">{{ l.rotulo_categoria }}</span></td>
+          <td class="text-danger">{{ l.motivo }}</td>
+          <td class="text-nowrap">
+            {% if l.dados.categoria != "invalido" %}
+            <form method="post" class="d-inline-flex gap-1 align-items-center me-1">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="vincular_aluno">
+              <input type="hidden" name="linha_id" value="{{ l.id }}">
+              <select name="aluno_id" class="form-select form-select-sm" style="max-width: 230px;" required>
+                <option value="">Vincular a...</option>
+                {% for al in alunos_opcoes %}
+                  <option value="{{ al.id }}">{{ al.nome }}{% if al.ra %} (RA {{ al.ra }}){% endif %}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-outline-success">Vincular</button>
+            </form>
+            {% endif %}
+            <form method="post" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="excluir">
+              <input type="hidden" name="linha_id" value="{{ l.id }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endif %}
+
+{% if com_aviso %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h2 class="h5 mb-3">Avisos</h2>
+  <ul class="mb-0">
+    {% for l in com_aviso %}
+      <li>Linha {{ l.numero_linha }} ({{ l.nome }}): <span class="text-warning-emphasis">{{ l.aviso }}</span></li>
+    {% endfor %}
+  </ul>
+</div></div>
+{% endif %}
+
+{% if validas %}
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h2 class="h5 mb-3">RAs que serão gravados ({{ validas|length }})</h2>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+      <thead><tr><th>Aba</th><th>Linha</th><th>Nome (planilha)</th><th>RA</th><th>Aluno no sistema</th><th>Completa campos vazios</th><th></th></tr></thead>
+      <tbody>
+        {% for l in validas %}
+        <tr>
+          <td>{{ l.dados.aba|default:"—" }}</td>
+          <td>{{ l.numero_linha }}</td>
+          <td>{{ l.nome }}</td>
+          <td><strong>{{ l.ra }}</strong></td>
+          <td>{{ l.dados.aluno_label }}</td>
+          <td>{{ l.dados.preencher|join:", "|default:"—" }}</td>
+          <td>
+            <form method="post" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="acao" value="excluir">
+              <input type="hidden" name="linha_id" value="{{ l.id }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Remover</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endif %}
+
+<form method="post" class="d-flex gap-2 mt-3">
+  {% csrf_token %}
+  <button type="submit" name="acao" value="confirmar" class="btn btn-success" {% if imp.total_validas == 0 %}disabled{% endif %}>
+    Confirmar e gravar RAs
+  </button>
+  <button type="submit" name="acao" value="cancelar" class="btn btn-outline-secondary">Cancelar importação</button>
+</form>
+{% endblock %}

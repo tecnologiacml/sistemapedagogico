@@ -7,18 +7,44 @@
   {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
   <div class="row">
     <div class="col-md-6 mb-3">
-      <label class="form-label" for="{{ form.nome.id_for_label }}">Nome da turma</label>
+      <label class="form-label" for="{{ form.nivel.id_for_label }}">Nível de ensino</label>
+      {{ form.nivel }}
+      {% for e in form.nivel.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="{{ form.serie.id_for_label }}">Série</label>
+      <div class="input-group">
+        {{ form.serie }}
+        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ver séries"></button>
+        <ul class="dropdown-menu dropdown-menu-end" id="menu-serie"
+            style="max-height: 260px; overflow-y: auto;"></ul>
+      </div>
+      {% for e in form.serie.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="{{ form.nome.id_for_label }}">Turma</label>
       {{ form.nome }}
       {% for e in form.nome.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
     <div class="col-md-6 mb-3">
-      <label class="form-label" for="{{ form.serie.id_for_label }}">Série</label>
-      {{ form.serie }}
-      {% for e in form.serie.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      <label class="form-label" for="{{ form.turno.id_for_label }}">Turno</label>
+      {{ form.turno }}
+      {% for e in form.turno.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
     <div class="col-md-6 mb-3">
       <label class="form-label" for="{{ form.unidade.id_for_label }}">Unidade</label>
-      {{ form.unidade }}
+      <div class="input-group">
+        {{ form.unidade }}
+        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false" aria-label="Ver unidades"></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          {% for n in form.opcoes_unidade %}
+          <li><button type="button" class="dropdown-item"
+                      data-preencher="{{ form.unidade.id_for_label }}" data-valor="{{ n }}">{{ n }}</button></li>
+          {% endfor %}
+        </ul>
+      </div>
       {% for e in form.unidade.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
     <div class="col-md-6 mb-3">
@@ -31,7 +57,64 @@
       <label class="form-check-label" for="{{ form.ativa.id_for_label }}">Turma ativa</label>
     </div>
   </div>
+
+  {# listas de sugestão dos campos "escolher ou digitar" #}
+  <datalist id="opcoes-serie">{% for n in form.opcoes_serie %}<option value="{{ n }}">{% endfor %}</datalist>
+  <datalist id="opcoes-unidade">{% for n in form.opcoes_unidade %}<option value="{{ n }}">{% endfor %}</datalist>
+  <datalist id="opcoes-ano">{% for a in form.opcoes_ano %}<option value="{{ a }}">{% endfor %}</datalist>
+  {{ form.series_por_nivel|json_script:"series-por-nivel" }}
+
   <button class="btn btn-primary">Salvar</button>
   <a class="btn btn-secondary" href="{% url 'turmas:lista' %}">Cancelar</a>
 </div></form>
+
+<script>
+  // Botões de seta com lista fixa (unidade): clicar numa opção preenche o campo
+  document.querySelectorAll("[data-preencher]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var campo = document.getElementById(b.dataset.preencher);
+      campo.value = b.dataset.valor;
+      campo.focus();
+    });
+  });
+
+  // A lista de séries (sugestões e botão de seta) mostra só as séries do nível escolhido
+  (function () {
+    var dados = JSON.parse(document.getElementById("series-por-nivel").textContent);
+    var nivel = document.getElementById("{{ form.nivel.id_for_label }}");
+    var campo = document.getElementById("{{ form.serie.id_for_label }}");
+    var lista = document.getElementById("opcoes-serie");
+    var menu = document.getElementById("menu-serie");
+
+    function montar() {
+      var nomes = nivel.value ? (dados[nivel.value] || []).concat(dados.sem_nivel || []) : dados.todas;
+      lista.innerHTML = "";
+      menu.innerHTML = "";
+      nomes.forEach(function (n) {
+        var o = document.createElement("option");
+        o.value = n;
+        lista.appendChild(o);
+
+        var li = document.createElement("li");
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "dropdown-item";
+        b.textContent = n;
+        b.addEventListener("click", function () { campo.value = n; campo.focus(); });
+        li.appendChild(b);
+        menu.appendChild(li);
+      });
+      if (!nomes.length) {
+        var vazio = document.createElement("li");
+        var t = document.createElement("span");
+        t.className = "dropdown-item-text text-muted";
+        t.textContent = "Nenhuma série cadastrada neste nível. Digite uma nova no campo.";
+        vazio.appendChild(t);
+        menu.appendChild(vazio);
+      }
+    }
+    nivel.addEventListener("change", montar);
+    montar();
+  })();
+</script>
 {% endblock %}
