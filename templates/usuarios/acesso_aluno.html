@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Acesso do aluno · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Acesso do aluno</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'alunos:lista' %}">Voltar para a lista de alunos</a>
+</div>
+
+{% if sucesso %}<div class="alert alert-success" role="alert">{{ sucesso }}</div>{% endif %}
+{% if erro %}<div class="alert alert-danger" role="alert">{{ erro }}</div>{% endif %}
+{% if not habilitado %}
+  <div class="alert alert-warning" role="alert">O acesso de alunos ainda não está habilitado. Ele depende da aprovação da direção e do consentimento dos responsáveis (EN-12).</div>
+{% endif %}
+
+{% if senha_provisoria %}
+  <div class="alert alert-warning" role="alert">
+    <p class="mb-1"><strong>Senha provisória de {{ aluno.nome }}:</strong></p>
+    <p class="mb-2 fs-4 font-monospace user-select-all">{{ senha_provisoria }}</p>
+    <p class="mb-0 small">Anote e entregue agora, por um canal seguro. Ela <strong>não aparece de novo</strong>: se for perdida, gere outra.
+      No primeiro acesso, o aluno será obrigado a criar a própria senha.</p>
+  </div>
+{% endif %}
+
+<div class="card ml-form card-body">
+  <dl class="row mb-3">
+    <dt class="col-sm-4">Aluno</dt><dd class="col-sm-8">{{ aluno.nome }}</dd>
+    <dt class="col-sm-4">Entra com</dt>
+    <dd class="col-sm-8">{% if identificador %}{{ identificador }} <span class="text-muted small">(o RA ou o CPF cadastrado)</span>{% else %}<span class="text-danger">Cadastre o RA ou o CPF do aluno.</span>{% endif %}</dd>
+    <dt class="col-sm-4">Situação do acesso</dt>
+    <dd class="col-sm-8">
+      {% if not conta %}Sem acesso criado
+      {% elif conta.is_active %}Ativo{% if conta.precisa_trocar_senha %} · ainda não criou a própria senha{% endif %}
+      {% else %}Desativado{% endif %}
+    </dd>
+    {% if conta and conta.last_login %}<dt class="col-sm-4">Último acesso</dt><dd class="col-sm-8">{{ conta.last_login|date:"d/m/Y H:i" }}</dd>{% endif %}
+  </dl>
+
+  <form method="post" class="d-flex flex-wrap gap-2">
+    {% csrf_token %}
+    {% if not conta %}
+      <button class="btn btn-primary" name="acao" value="criar">Criar acesso e gerar senha provisória</button>
+    {% else %}
+      <button class="btn btn-primary" name="acao" value="nova_senha"
+        onclick="return confirm('Gerar uma nova senha provisória? A senha atual deixa de valer.');">Gerar nova senha provisória</button>
+      {% if conta.is_active %}
+        <button class="btn btn-outline-secondary" name="acao" value="desativar"
+          onclick="return confirm('Desativar o acesso deste aluno?');">Desativar acesso</button>
+      {% else %}
+        <button class="btn btn-outline-secondary" name="acao" value="ativar">Ativar acesso</button>
+      {% endif %}
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

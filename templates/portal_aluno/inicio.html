@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Início · Área do aluno{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-1">Olá, {{ aluno.nome|default:user.get_full_name|default:user.username }}!</h1>
+<p class="text-muted mb-4">Esta é a sua área no Sistema Pedagógico.</p>
+
+<div class="card ml-form card-body">
+  <h2 class="h5 mb-3">Seus questionários</h2>
+  {% for q in questionarios %}
+    <p class="mb-2">{{ q }}</p>
+  {% empty %}
+    <p class="text-muted mb-0">Você não tem questionários para responder no momento. Quando houver algum, ele vai aparecer aqui.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -82,6 +82,17 @@ class Aluno(models.Model):
         limit_choices_to={"perfil": "orientador", "is_active": True},
     )
 
+    # Conta de acesso do aluno (login por RA ou CPF). Criada pela coordenação/administração.
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        verbose_name="Conta de acesso",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="aluno",
+    )
+
     class Meta:
         db_table = "alunos"
         ordering = ["nome"]

@@ -2,6 +2,20 @@
 {% load static %}
 {% block titulo %}Entrar · Sistema Pedagógico{% endblock %}
 {% block layout %}
+<style>
+  .ml-login .opcoes { display: grid; gap: .9rem; margin-bottom: 1.5rem; }
+  .ml-login .opcao { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; border: 1px solid #e2e8f0;
+    border-radius: .9rem; background: #fff; color: #0f172a; text-decoration: none;
+    transition: border-color .15s, background .15s, box-shadow .15s; }
+  .ml-login .opcao:hover, .ml-login .opcao:focus-visible { border-color: #740e1a; background: #fdf2f4;
+    box-shadow: 0 0 0 .2rem rgba(116,14,26,.12); outline: none; }
+  .ml-login .opcao .icone { flex: none; width: 3rem; height: 3rem; border-radius: 50%; background: #fdf2f4;
+    color: #740e1a; display: grid; place-items: center; }
+  .ml-login .opcao strong { display: block; font-size: 1.1rem; }
+  .ml-login .opcao .texto { color: #475569; font-size: .92rem; }
+  .ml-login .opcao .seta { margin-left: auto; color: #740e1a; font-size: 1.3rem; }
+  .ml-login .voltar { display: inline-block; margin-top: 1rem; font-size: .9rem; text-decoration: none; }
+</style>
 <div class="ml-login">
   <div class="lado-marca">
     <span class="topo"><i></i>Portal Pedagógico Integrado</span>
@@ -14,15 +28,54 @@
   <div class="lado-form">
     <div class="caixa">
       <span class="selo">Acesso restrito</span>
+
+      {% if tipo == "escolha" %}
+      <h1 class="mb-1">Bem-vindo(a)</h1>
+      <p class="text-muted mb-4">Como você vai entrar no Sistema Pedagógico?</p>
+      <div class="opcoes">
+        <a class="opcao" href="{% url 'login' %}?tipo=aluno">
+          <span class="icone" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>
+          </span>
+          <span><strong>Sou aluno(a)</strong><span class="texto">Entre com o seu RA ou CPF e a sua senha.</span></span>
+          <span class="seta" aria-hidden="true">→</span>
+        </a>
+        <a class="opcao" href="{% url 'login' %}?tipo=equipe">
+          <span class="icone" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          </span>
+          <span><strong>Sou da equipe da escola</strong><span class="texto">Coordenação, orientação, secretaria, gestão e administração.</span></span>
+          <span class="seta" aria-hidden="true">→</span>
+        </a>
+      </div>
+      <p class="aviso small mb-0">O acesso é liberado pela escola. Se ainda não tem uma conta, peça o cadastro à
+        coordenação ou ao administrador.</p>
+
+      {% else %}
+      {% if tipo == "aluno" %}
+      <h1 class="mb-1">Entrar como aluno(a)</h1>
+      <p class="text-muted mb-4">Use o seu RA ou CPF e a sua senha.</p>
+      {% elif tipo == "equipe" %}
+      <h1 class="mb-1">Equipe da escola</h1>
+      <p class="text-muted mb-4">Acesse o Sistema Pedagógico com suas credenciais institucionais.</p>
+      {% else %}
       <h1 class="mb-1">Bem-vindo(a)</h1>
       <p class="text-muted mb-4">Acesse o Sistema Pedagógico com suas credenciais institucionais.</p>
+      {% endif %}
       <form method="post">
         {% csrf_token %}
-        {% if form.errors %}<div class="alert alert-danger">Usuário ou senha incorretos.</div>{% endif %}
+        {% if form.errors %}
+        <div class="alert alert-danger" role="alert">
+          {% if equipe_com_conta_de_aluno %}Esta entrada é da equipe da escola. Alunos devem <a href="{% url 'login' %}?tipo=aluno">entrar como aluno(a)</a>.
+          {% elif tipo == "aluno" %}RA, CPF ou senha incorretos.
+          {% else %}Usuário ou senha incorretos.{% endif %}
+        </div>
+        {% endif %}
+        {% if tipo == "aluno" or tipo == "equipe" %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
         <div class="mb-3">
-          <label class="form-label" for="id_username">Usuário</label>
+          <label class="form-label" for="id_username">{% if tipo == "aluno" %}RA ou CPF{% elif tipo == "equipe" %}Usuário{% else %}Usuário, RA ou CPF{% endif %}</label>
           <input class="form-control form-control-lg" type="text" name="username" id="id_username"
-            autocomplete="username" autofocus required>
+            value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
         </div>
         <div class="mb-4">
           <div class="d-flex justify-content-between"><label class="form-label" for="id_password">Senha</label><a href="{% url 'password_reset' %}" class="small text-decoration-none">Esqueci minha senha</a></div>
@@ -31,10 +84,24 @@
         </div>
         <input type="hidden" name="next" value="{{ next }}">
         <button class="btn btn-primary btn-lg w-100">Entrar no Sistema →</button>
-
+        {% if tipo == "aluno" %}
+        <p class="small text-muted mt-3 mb-0">Se esqueceu a senha e não recebeu o e-mail de recuperação, peça uma nova
+          senha provisória à coordenação.</p>
+        {% elif tipo == "geral" %}
+        <p class="small text-muted mt-3 mb-0">Aluno(a): entre com o seu RA ou CPF. Se esqueceu a senha e não recebeu o
+          e-mail de recuperação, peça uma nova senha provisória à coordenação.</p>
+        {% endif %}
+        {% if tipo == "aluno" or tipo == "equipe" %}
+        <a class="voltar" href="{% url 'login' %}">← Escolher outra entrada</a>
+        {% endif %}
       </form>
+      {% if tipo == "aluno" %}
+      <p class="aviso small mt-4 mb-0">O seu acesso é criado pela coordenação da escola.</p>
+      {% else %}
       <p class="aviso small mt-4 mb-0">O acesso é liberado pelo administrador. Se ainda não tem uma conta, peça o
         cadastro a ele.</p>
+      {% endif %}
+      {% endif %}
     </div>
   </div>
 </div>

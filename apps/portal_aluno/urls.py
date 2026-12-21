@@ -1,0 +1,9 @@
+from django.urls import path
+
+from . import views
+
+app_name = "portal_aluno"
+
+urlpatterns = [
+    path("", views.InicioAlunoView.as_view(), name="inicio"),
+]
