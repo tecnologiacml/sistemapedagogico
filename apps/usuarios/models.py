@@ -48,6 +48,9 @@ class Usuario(AbstractUser):
         "pode_exportar_dados": "Exportar dados para Excel",
         "pode_ver_auditoria": "Consultar a trilha de auditoria",
         "pode_gerenciar_turmas": "Cadastrar e editar turmas",
+        "pode_criar_questionarios": "Criar e editar questionários",
+        "pode_aprovar_questionarios": "Aprovar ou devolver questionários",
+        "pode_aplicar_questionarios": "Aplicar questionários aos alunos",
     }
 
     # Funcionalidades que só o perfil concede (não podem ser liberadas como extra).
@@ -61,15 +64,14 @@ class Usuario(AbstractUser):
     FUNCIONALIDADES_DO_PERFIL = {
         Perfil.ADMINISTRADOR: {
             "pode_editar_alunos", "pode_gerenciar_turmas","pode_editar_encontros", "pode_excluir_alunos", "pode_gerenciar_usuarios",
-            "pode_importar_planilhas", "pode_ver_conteudo_pedagogico",
+            "pode_importar_planilhas", "pode_ver_conteudo_pedagogico", "pode_criar_questionarios" , "pode_aprovar_questionarios","pode_aplicar_questionarios"
         },
-        Perfil.ORIENTADOR: {"pode_editar_alunos", "pode_editar_encontros", "pode_ver_conteudo_pedagogico",
+        Perfil.ORIENTADOR: {"pode_editar_alunos", "pode_aplicar_questionarios", "pode_editar_encontros", "pode_ver_conteudo_pedagogico",
                             "pode_ver_indicadores"},
-        Perfil.COORDENACAO: {"pode_autorizar_intervencoes", "pode_ver_indicadores", "pode_ver_conteudo_pedagogico"},
+        Perfil.COORDENACAO: {"pode_autorizar_intervencoes", "pode_aprovar_questionarios","pode_ver_indicadores", "pode_ver_conteudo_pedagogico"},
         Perfil.GESTOR: {"pode_ver_indicadores", "pode_ver_auditoria", "pode_ver_conteudo_pedagogico"},
-        # RN-14: a secretaria NÃO vê o conteúdo de encontros, orientações e intervenções.
         Perfil.SECRETARIA: {"pode_editar_alunos", "pode_importar_planilhas", "pode_gerenciar_turmas"},
-        Perfil.ANALISTA: {"pode_propor_intervencoes", "pode_ver_indicadores", "pode_exportar_dados",
+        Perfil.ANALISTA: {"pode_propor_intervencoes","pode_criar_questionarios", "pode_ver_indicadores", "pode_exportar_dados",
                           "pode_ver_conteudo_pedagogico"},
         Perfil.ALUNO: {"pode_responder_questionarios"},
     }
@@ -161,6 +163,20 @@ class Usuario(AbstractUser):
     def pode_autorizar_intervencoes(self):
         return self.tem_funcionalidade("pode_autorizar_intervencoes")
 
+    def _tem_perfil_questionario(self, perfil):
+        return self.perfil == perfil or perfil in (self.perfis_adicionais or [])
+
+    @property
+    def pode_criar_questionarios(self):
+        return self._tem_perfil_questionario(self.Perfil.ANALISTA) and self.pode_ver_conteudo_pedagogico
+
+    @property
+    def pode_aprovar_questionarios(self):
+        return self._tem_perfil_questionario(self.Perfil.COORDENACAO) and self.pode_ver_conteudo_pedagogico
+
+    @property
+    def pode_aplicar_questionarios(self):
+        return self._tem_perfil_questionario(self.Perfil.ORIENTADOR) and self.pode_ver_conteudo_pedagogico
     @property
     def pode_ver_indicadores(self):
         return self.tem_funcionalidade("pode_ver_indicadores")
@@ -236,6 +252,12 @@ class RegistroAuditoria(models.Model):
         INTERV_AUTORIZADA = "interv_autorizada", "Intervenção autorizada"
         INTERV_DEVOLVIDA = "interv_devolvida", "Intervenção devolvida"
         INTERV_APLICACAO = "interv_aplicacao", "Aplicação de intervenção registrada"
+        QUEST_CRIADO = "quest_criado", "Questionário criado"
+        QUEST_ENVIADO = "quest_enviado", "Questionário enviado para aprovação"
+        QUEST_APROVADO = "quest_aprovado", "Questionário aprovado"
+        QUEST_DEVOLVIDO = "quest_devolvido", "Questionário devolvido"
+        QUEST_ENCERRADO = "quest_encerrado", "Questionário encerrado"
+        QUEST_APLICADO = "quest_aplicado", "Questionário aplicado"
         EXPORTADO = "exportado", "Dados exportados"
 
     class Resultado(models.TextChoices):

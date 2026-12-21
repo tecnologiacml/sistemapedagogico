@@ -31,6 +31,10 @@
       {% if user.eh_tutor %}
       <li><a href="{% url 'intervencoes:minhas' %}" class="{% if request.resolver_match.url_name == 'minhas' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'minhas' %} aria-current="page"{% endif %}><i data-lucide="clipboard-check"></i>Minhas intervenções</a></li>
       {% endif %}
+      {# Questionários (EP-09): analista cria, coordenação aprova, tutor aplica (RN-14 já embutida nas permissões) #}
+      {% if user.pode_criar_questionarios or user.pode_aprovar_questionarios or user.pode_aplicar_questionarios %}
+      <li><a href="{% url 'questionarios:lista' %}" class="{% if request.resolver_match.namespace == 'questionarios' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'questionarios' %} aria-current="page"{% endif %}><i data-lucide="list-checks"></i>Questionários</a></li>
+      {% endif %}
       <li><a href="{% url 'turmas:lista' %}" class="{% if request.resolver_match.namespace == 'turmas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'turmas' %} aria-current="page"{% endif %}><i data-lucide="graduation-cap"></i>Turmas</a></li>
       {# Dashboards e Relatórios: ativar quando os módulos existirem #}
       {% if user.pode_ver_indicadores %}

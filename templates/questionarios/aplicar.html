@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titulo %}Aplicar questionário · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="tw space-y-6">
+<div>
+  <h1 class="m-0">Aplicar questionário</h1>
+  <p class="text-sm text-slate-500 mt-1 mb-0">{{ q.titulo }}</p>
+</div>
+
+<form method="post" class="space-y-6" id="form-aplicar">
+  {% csrf_token %}
+
+  <div class="bg-white rounded-2xl border border-solid border-slate-200 p-5 space-y-2">
+    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1" for="{{ form.prazo.id_for_label }}">{{ form.prazo.label }}</label>
+    {{ form.prazo }}
+    {% for e in form.prazo.errors %}<p class="text-xs font-semibold text-brand-800 mt-1 mb-0">{{ e }}</p>{% endfor %}
+  </div>
+
+  <div class="bg-white rounded-2xl border border-solid border-slate-200 p-5 flex flex-wrap items-center gap-3">
+    <input id="busca" type="search" placeholder="Buscar aluno pelo nome..." aria-label="Buscar aluno"
+           class="px-3 py-2 bg-slate-50 border border-solid border-slate-200 rounded-xl text-sm text-slate-700">
+    <button type="button" id="marcar-todos" class="inline-flex items-center px-4 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-700 border border-solid border-slate-200">Marcar todos</button>
+    <button type="button" id="desmarcar-todos" class="inline-flex items-center px-4 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-700 border border-solid border-slate-200">Desmarcar todos</button>
+    <span id="contador" class="text-sm font-semibold text-brand-800">0 alunos selecionados</span>
+  </div>
+
+  {% for g in grupos %}
+  <div class="grupo bg-white rounded-2xl border border-solid border-slate-200 p-5 space-y-3">
+    <label class="flex items-center gap-3 font-semibold text-slate-900">
+      <input type="checkbox" class="marcar-turma">
+      <span>{{ g.turma.nome }} · {{ g.turma.serie }} · {{ g.turma.unidade }} · {{ g.turma.ano_letivo }}</span>
+    </label>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+      {% for i in g.itens %}
+      <label class="item flex items-center gap-3 px-3 py-2 rounded-xl border border-solid border-slate-200 text-sm text-slate-700" data-nome="{{ i.aluno.nome|lower }}">
+        <input type="checkbox" name="alunos" value="{{ i.aluno.pk }}" {% if i.marcado %}checked{% endif %}>
+        <span>{{ i.aluno.nome }}</span>
+        {% if i.ja_recebeu %}<span class="ml-auto text-[11px] font-bold text-slate-600">Já recebeu</span>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="bg-white rounded-2xl border border-solid border-slate-200 p-5 text-sm text-slate-500">
+    Nenhum aluno sob a sua orientação com matrícula ativa.
+  </div>
+  {% endfor %}
+
+  <div class="flex gap-2.5">
+    <button class="inline-flex items-center px-4 py-2.5 text-sm font-semibold rounded-xl bg-brand-800 text-white border-0">Aplicar aos selecionados</button>
+    <a class="inline-flex items-center px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-white text-slate-700 border border-solid border-slate-200" href="{% url 'questionarios:detalhe' q.pk %}">Cancelar</a>
+  </div>
+</form>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById("form-aplicar");
+  var busca = document.getElementById("busca");
+
+  function visiveis(raiz) {
+    return Array.from(raiz.querySelectorAll(".item")).filter(function (i) { return i.style.display !== "none"; });
+  }
+  function caixa(i) { return i.querySelector("input"); }
+  function atualizar() {
+    var n = form.querySelectorAll("input[name=alunos]:checked").length;
+    document.getElementById("contador").textContent = n + (n === 1 ? " aluno selecionado" : " alunos selecionados");
+    form.querySelectorAll(".grupo").forEach(function (g) {
+      var v = visiveis(g);
+      g.querySelector(".marcar-turma").checked = v.length > 0 && v.every(function (i) { return caixa(i).checked; });
+    });
+  }
+
+  form.addEventListener("change", function (e) {
+    if (e.target.classList.contains("marcar-turma")) {
+      visiveis(e.target.closest(".grupo")).forEach(function (i) { caixa(i).checked = e.target.checked; });
+    }
+    atualizar();
+  });
+  document.getElementById("marcar-todos").addEventListener("click", function () {
+    visiveis(form).forEach(function (i) { caixa(i).checked = true; });
+    atualizar();
+  });
+  document.getElementById("desmarcar-todos").addEventListener("click", function () {
+    form.querySelectorAll("input[name=alunos]").forEach(function (c) { c.checked = false; });
+    atualizar();
+  });
+  busca.addEventListener("input", function () {
+    var termo = busca.value.trim().toLowerCase();
+    form.querySelectorAll(".grupo").forEach(function (g) {
+      g.querySelectorAll(".item").forEach(function (i) {
+        i.style.display = i.dataset.nome.indexOf(termo) !== -1 ? "" : "none";
+      });
+      g.style.display = visiveis(g).length ? "" : "none";
+    });
+    atualizar();
+  });
+  atualizar();
+})();
+</script>
+{% endblock %}

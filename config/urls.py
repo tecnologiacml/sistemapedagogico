@@ -33,5 +33,7 @@ path("senha/redefinir/concluido/", auth_views.PasswordResetCompleteView.as_view(
     template_name="usuarios/senha_concluido.html",
 ), name="password_reset_complete"),
 
+path("questionarios/", include("apps.questionarios.urls")),
+
 path("intervencoes/", include("apps.intervencoes.urls")),
 ]

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block titulo %}{{ q.titulo }} · Sistema Pedagógico{% endblock %}
+{% block conteudo %}
+<div class="tw space-y-6">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+  <div>
+    <div class="flex items-center gap-3"><h1 class="m-0">{{ q.titulo }}</h1><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-50 text-brand-800">{{ q.get_situacao_display }}</span></div>
+    {% if q.descricao %}<p class="text-sm text-slate-500 mt-1 mb-0">{{ q.descricao }}</p>{% endif %}
+    <p class="text-xs text-slate-500 mt-1 mb-0">Criado por {{ q.criado_por.get_full_name|default:q.criado_por.username }} em {{ q.criado_em|date:"d/m/Y" }}</p>
+  </div>
+  <div class="flex flex-wrap gap-2.5">
+    {% if editavel %}
+      <a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50" href="{% url 'questionarios:editar' q.pk %}"><i data-lucide="pencil" class="w-4 h-4"></i>Editar dados</a>
+      <a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50" href="{% url 'questionarios:pergunta_nova' q.pk %}"><i data-lucide="plus" class="w-4 h-4"></i>Adicionar pergunta</a>
+      <form method="post" action="{% url 'questionarios:enviar' q.pk %}" class="m-0">{% csrf_token %}<button class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-brand-800 text-white border-0 hover:bg-brand-900"><i data-lucide="send" class="w-4 h-4"></i>Enviar para aprovação</button></form>
+    {% endif %}
+    {% if pode_decidir %}
+      <form method="post" action="{% url 'questionarios:aprovar' q.pk %}" class="m-0">{% csrf_token %}<button class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-brand-800 text-white border-0 hover:bg-brand-900"><i data-lucide="check" class="w-4 h-4"></i>Aprovar</button></form>
+      <a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50" href="{% url 'questionarios:devolver' q.pk %}">Devolver</a>
+    {% endif %}
+    {% if pode_aplicar %}
+      <a class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl no-underline bg-brand-800 text-white hover:bg-brand-900" href="{% url 'questionarios:aplicar' q.pk %}"><i data-lucide="send" class="w-4 h-4"></i>Aplicar a uma turma</a>
+    {% endif %}
+    {% if pode_encerrar %}
+      <form method="post" action="{% url 'questionarios:encerrar' q.pk %}" class="m-0" onsubmit="return confirm('Encerrar este questionário?');">{% csrf_token %}<button class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50">Encerrar</button></form>
+    {% endif %}
+    {% if pode_duplicar %}
+      <form method="post" action="{% url 'questionarios:duplicar' q.pk %}" class="m-0">{% csrf_token %}<button class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50"><i data-lucide="copy" class="w-4 h-4"></i>Duplicar</button></form>
+    {% endif %}
+  </div>
+</div>
+
+{% if q.situacao == "DEVOLVIDO" and q.motivo_devolucao %}
+<div class="alert alert-warning"><strong>Devolvido pela coordenação:</strong> {{ q.motivo_devolucao }}</div>
+{% endif %}
+{% if problemas %}
+<div class="alert alert-warning"><strong>Antes de enviar:</strong><ul class="mb-0">{% for p in problemas %}<li>{{ p }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<div class="space-y-3">
+  <h2 class="m-0 text-base">Perguntas ({{ perguntas|length }})</h2>
+  {% for p in perguntas %}
+  <div class="bg-white rounded-2xl border border-solid border-slate-200 p-5">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="m-0 font-semibold text-slate-900">{{ forloop.counter }}. {{ p.texto }}</p>
+        <p class="text-xs text-slate-500 mt-1 mb-0">{{ p.get_tipo_display }}{% if p.obrigatoria %} · obrigatória{% else %} · opcional{% endif %}</p>
+        {% if p.tipo == "OBJETIVA" %}
+        <ul class="mt-2 mb-0 text-sm text-slate-700">{% for o in p.opcoes.all %}<li>{{ o.texto }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+      {% if editavel %}
+      <div class="flex gap-2 whitespace-nowrap">
+        <a class="inline-flex p-2 rounded-xl border border-solid border-slate-200 text-slate-600 hover:bg-brand-50 hover:text-brand-800" href="{% url 'questionarios:pergunta_editar' q.pk p.pk %}" aria-label="Editar pergunta"><i data-lucide="pencil" class="w-4 h-4"></i></a>
+        <form method="post" action="{% url 'questionarios:pergunta_excluir' q.pk p.pk %}" class="m-0" onsubmit="return confirm('Remover esta pergunta?');">{% csrf_token %}<button class="inline-flex p-2 rounded-xl border border-solid border-slate-200 text-slate-600 bg-white hover:bg-brand-50 hover:text-brand-800" aria-label="Remover pergunta"><i data-lucide="trash-2" class="w-4 h-4"></i></button></form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}<p class="text-sm text-slate-500">Nenhuma pergunta ainda.</p>
+  {% endfor %}
+</div>
+
+{% if aplicacoes %}
+<div class="space-y-3">
+  <h2 class="m-0 text-base">Aplicações</h2>
+  <div class="bg-white rounded-2xl border border-solid border-slate-200 overflow-x-auto">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50"><tr>
+      <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Turma</th>
+      <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Aplicado por</th>
+      <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Prazo</th>
+      <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Respondidos</th>
+    </tr></thead>
+    <tbody>
+    {% for a in aplicacoes %}
+      <tr class="border-0 border-t border-solid border-slate-100">
+        <td class="px-5 py-3.5">{{ a.turma }}</td>
+        <td class="px-5 py-3.5">{{ a.aplicado_por.get_full_name|default:a.aplicado_por.username }}</td>
+        <td class="px-5 py-3.5">{{ a.prazo|date:"d/m/Y" }}</td>
+        <td class="px-5 py-3.5">{{ a.respondidos }} de {{ a.total }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+<a class="text-xs font-semibold text-brand-800" href="{% url 'questionarios:lista' %}">← Voltar à lista</a>
+</div>
+{% endblock %}
