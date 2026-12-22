@@ -24,20 +24,20 @@
 </div>
 {% endif %}
 
-<form method="get" class="bg-white rounded-2xl border border-solid border-slate-200 p-5 flex flex-wrap items-end gap-3">
+<form method="get" class="bg-white rounded-2xl border border-solid border-slate-200 p-5 flex flex-wrap items-end gap-3" style="align-items:flex-end">
   <div>
     <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1" for="f-situacao">Situação</label>
-    <select class="w-full px-3 py-2 bg-slate-50 border border-solid border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-brand-800" id="f-situacao" name="situacao">
+    <select class="w-full px-3 py-2 bg-slate-50 border border-solid border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:border-brand-800" id="f-situacao" name="situacao" style="height:44px;min-width:200px">
       <option value="">Todas</option>
       {% for valor, rotulo in situacoes %}<option value="{{ valor }}" {% if valor == situacao_sel %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
     </select>
   </div>
-  <button class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50">Filtrar</button>
-  <a class="text-xs font-semibold text-brand-800" href="{% url 'questionarios:lista' %}">Limpar</a>
+  <button class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white text-slate-700 border border-solid border-slate-200 hover:bg-slate-50" style="height:44px;margin:0">Filtrar</button>
+  <a class="text-xs font-semibold text-brand-800" href="{% url 'questionarios:lista' %}" style="display:inline-flex;align-items:center;height:44px">Limpar</a>
 </form>
 
 <div class="bg-white rounded-2xl border border-solid border-slate-200 overflow-x-auto">
-<table class="w-full text-left text-sm">
+<table class="w-full text-left text-sm" style="margin:0;border:0;border-radius:0;box-shadow:none">
   <thead class="bg-slate-50"><tr>
     <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Título</th>
     <th class="px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-brand-800">Situação</th>
