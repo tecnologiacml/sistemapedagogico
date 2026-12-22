@@ -26,7 +26,8 @@
       <li><a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}><i data-lucide="home"></i>Início</a></li>
       <li><a href="{% url 'alunos:lista' %}" class="{% if request.resolver_match.namespace == 'alunos' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'alunos' %} aria-current="page"{% endif %}><i data-lucide="users"></i>Alunos</a></li>
       {% if user.pode_ver_conteudo_pedagogico %}
-      <li><a href="{% url 'encontros:lista' %}" class="{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' %} aria-current="page"{% endif %}><i data-lucide="message-square-text"></i>Encontros</a></li>
+      <li><a href="{% url 'encontros:lista' %}" class="{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' and 'agend' not in request.resolver_match.url_name %}ativo{% endif %}"{% if request.resolver_match.namespace == 'encontros' and request.resolver_match.url_name != 'indicadores' and 'agend' not in request.resolver_match.url_name %} aria-current="page"{% endif %}><i data-lucide="message-square-text"></i>Encontros</a></li>
+      {% if request.user.pode_ver_conteudo_pedagogico %}<li><a href="{% url 'encontros:agendamentos' %}"{% if 'agend' in request.resolver_match.url_name %} class="ativo" aria-current="page"{% endif %}><i data-lucide="video"></i>Encontros online</a></li>{% endif %}
       {% endif %}
       {# Intervenções (US-026 e US-052): RN-14 + perfil que propõe ou autoriza #}
       {% if user.pode_ver_conteudo_pedagogico and user.pode_propor_intervencoes or user.pode_ver_conteudo_pedagogico and user.pode_autorizar_intervencoes %}

@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views import View
-from django.views.generic import CreateView, DetailView, ListView, TemplateView
+from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from apps.alunos.models import Aluno
 from apps.turmas.models import Serie
@@ -17,8 +17,8 @@ from apps.usuarios.mixins import PerfilRequiredMixin
 from apps.usuarios.models import RegistroAuditoria
 
 from . import indicadores
-from .forms import EncontroForm
-from .models import Encontro
+from .forms import AgendamentoForm, EncontroForm
+from .models import Agendamento, Encontro
 from . import indicadores_orientacao
 
 
@@ -300,3 +300,51 @@ class IndicadoresOrientacaoView(PerfilRequiredMixin, TemplateView):
             "ind": indicadores_orientacao.calcular(de=de, ate=ate, serie=serie),
         })
         return ctx
+
+
+class AgendamentoListView(PerfilRequiredMixin, ListView):
+    permissao = "pode_ver_conteudo_pedagogico"
+    model = Agendamento
+    template_name = "encontros/agendamento_list.html"
+    context_object_name = "agendamentos"
+    paginate_by = 20
+
+    def get_queryset(self):
+        hoje = timezone.localdate()
+        return Agendamento.objects.select_related("aluno").filter(inicio__date__gte=hoje, cancelado=False)
+
+
+class AgendamentoCreateView(PerfilRequiredMixin, CreateView):
+    permissao = "pode_agendar_encontros"
+    model = Agendamento
+    form_class = AgendamentoForm
+    template_name = "encontros/agendamento_form.html"
+
+    def get_initial(self):
+        initial = super().get_initial()
+        aluno_id = self.request.GET.get("aluno", "")
+        if aluno_id.isdigit():
+            initial["aluno"] = aluno_id
+        return initial
+
+    def form_valid(self, form):
+        form.instance.criado_por = self.request.user
+        messages.success(self.request, "Encontro online agendado.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("encontros:agendamentos")
+
+
+class AgendamentoUpdateView(PerfilRequiredMixin, UpdateView):
+    permissao = "pode_agendar_encontros"
+    model = Agendamento
+    form_class = AgendamentoForm
+    template_name = "encontros/agendamento_form.html"
+
+    def form_valid(self, form):
+        messages.success(self.request, "Agendamento atualizado.")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("encontros:agendamentos")

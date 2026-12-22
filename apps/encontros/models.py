@@ -1,5 +1,9 @@
+from datetime import timedelta
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from apps.alunos.models import Aluno
 
@@ -78,3 +82,39 @@ class Encontro(models.Model):
     def proximo_numero(aluno):
         ultimo = aluno.encontros.aggregate(m=models.Max("numero"))["m"] or 0
         return ultimo + 1
+
+
+class Agendamento(models.Model):
+    """Encontro online marcado para o futuro. Não entra nos registros nem nos indicadores."""
+
+    aluno = models.ForeignKey(Aluno, on_delete=models.PROTECT, related_name="agendamentos")
+    inicio = models.DateTimeField("Data e hora")
+    duracao_min = models.PositiveSmallIntegerField("Duração (minutos)", default=30)
+    link_meet = models.URLField("Link do Google Meet", blank=True)
+    cancelado = models.BooleanField("Cancelado", default=False)
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Agendamento"
+        verbose_name_plural = "Agendamentos"
+        ordering = ["inicio"]
+
+    def __str__(self):
+        return f"{self.aluno} · {timezone.localtime(self.inicio):%d/%m/%Y %H:%M}"
+
+    @property
+    def url_google_agenda(self):
+        """Abre o Google Agenda com o evento preenchido. Não envia dados do aluno."""
+        inicio = timezone.localtime(self.inicio)
+        fim = inicio + timedelta(minutes=self.duracao_min)
+        formato = "%Y%m%dT%H%M%S"
+        parametros = {
+            "action": "TEMPLATE",
+            "text": "Encontro de orientação",
+            "dates": f"{inicio.strftime(formato)}/{fim.strftime(formato)}",
+            "ctz": settings.TIME_ZONE,
+        }
+        return "https://calendar.google.com/calendar/render?" + urlencode(parametros)

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<h1 class="h4 mb-3">{% if object %}Editar agendamento{% else %}Agendar encontro online{% endif %}</h1>
+<form method="post" class="card w-100">
+  <div class="card-body">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="row g-3">
+      {% for campo in form %}
+        {% if campo.name != "cancelado" %}
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            <div class="text-danger small">{{ campo.errors }}</div>
+          </div>
+        {% elif object %}
+          <div class="col-12">
+            <div class="form-check">
+              {{ campo }}
+              <label class="form-check-label" for="{{ campo.id_for_label }}">Cancelar este agendamento</label>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary">Salvar</button>
+      <a class="btn btn-outline-secondary" href="{% url 'encontros:agendamentos' %}">Voltar</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -105,6 +105,10 @@ class Usuario(AbstractUser):
         verbose_name = "Usuário"
         verbose_name_plural = "Usuários"
 
+    @property
+    def pode_agendar_encontros(self):
+        return self.perfil == self.Perfil.ORIENTADOR
+
     def clean(self):
         super().clean()
         validos = set(self.Perfil.values)

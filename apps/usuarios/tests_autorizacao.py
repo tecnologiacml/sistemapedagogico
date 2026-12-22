@@ -65,6 +65,9 @@ EXIGE = {
     "encontros:criar": "pode_editar_encontros",
     "encontros:buscar_aluno": "pode_editar_encontros",
     "encontros:exportar": "pode_exportar_dados",
+    "encontros:agendamentos": "pode_ver_conteudo_pedagogico",
+    "encontros:agendar": "pode_agendar_encontros",
+    "encontros:editar_agendamento": "pode_agendar_encontros",
     # Indicadores (US-028 e US-036): só números agregados, para quem consulta indicadores.
     "encontros:indicadores": "pode_ver_indicadores",
     "encontros:indicadores_orientacao": "pode_ver_indicadores",
@@ -118,7 +121,7 @@ EXIGE = {
     "questionarios:aplicar": "pode_aplicar_questionarios",
     # Portal do aluno (US-048): só a conta de aluno tem esta permissão.
     "portal_aluno:inicio": "pode_responder_questionarios",
-        "portal_aluno:questionarios": "pode_responder_questionarios",
+    "portal_aluno:questionarios": "pode_responder_questionarios",
     "portal_aluno:questionario": "pode_responder_questionarios",  # responder um questionário (só os dele)
 }
 
@@ -274,7 +277,7 @@ class AutorizacaoPorPerfilTests(TestCase):
         """Toda tela que não é do aluno devolve para a área dele, inclusive o início e a lista de alunos."""
         aluno = self.usuario(P.ALUNO)
         self.client.force_login(aluno)
-        liberadas = {"portal_aluno:inicio", "portal_aluno:questionario", "portal_aluno:questionarios", "usuarios:senha"}
+        liberadas = {"portal_aluno:inicio", "portal_aluno:questionarios", "portal_aluno:questionario", "usuarios:senha"}
         for nome in EXIGE:
             if nome in liberadas:
                 continue

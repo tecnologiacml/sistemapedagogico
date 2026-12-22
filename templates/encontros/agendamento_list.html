@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h4 mb-0">Encontros online</h1>
+  {% if request.user.pode_agendar_encontros %}
+    <a class="btn btn-primary" href="{% url 'encontros:agendar' %}">Agendar encontro</a>
+  {% endif %}
+</div>
+<div class="card w-100">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Data e hora</th><th>Aluno</th><th>Meet</th><th>Ações</th></tr></thead>
+      <tbody>
+        {% for a in agendamentos %}
+          <tr>
+            <td>{{ a.inicio|date:"d/m/Y H:i" }}</td>
+            <td>{{ a.aluno.nome }}</td>
+            <td>
+              {% if a.link_meet %}
+                <a class="btn btn-primary btn-sm" href="{{ a.link_meet }}" target="_blank" rel="noopener">Entrar</a>
+              {% else %}
+                <span class="text-muted">Sem link</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="d-flex flex-wrap gap-2">
+                {% if request.user.pode_agendar_encontros %}
+                <a class="btn btn-outline-secondary btn-sm" href="{{ a.url_google_agenda }}" target="_blank" rel="noopener">Abrir no Google Agenda</a>
+                  <a class="btn btn-outline-secondary btn-sm" href="{% url 'encontros:editar_agendamento' a.pk %}">Editar / colar link</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4">Nenhum encontro online agendado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if is_paginated %}
+  <div class="d-flex gap-2 mt-3">
+    {% if page_obj.has_previous %}<a class="btn btn-outline-secondary" href="?page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+    {% if page_obj.has_next %}<a class="btn btn-outline-secondary" href="?page={{ page_obj.next_page_number }}">Próxima</a>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}

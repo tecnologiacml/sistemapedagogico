@@ -33,6 +33,21 @@
   <div class="in-arte"><i data-lucide="pencil"></i><i data-lucide="library"></i></div>
 </div>
 
+{% for r in reunioes %}
+  <div class="in-card mb-4 flex-wrap">
+    <span class="in-bola"><i data-lucide="video"></i></span>
+    <span class="flex-grow-1">
+      <strong class="d-block fs-5">Você tem um encontro online marcado</strong>
+      {{ r.inicio|date:"d/m/Y" }} às {{ r.inicio|date:"H:i" }} · {{ r.duracao_min }} minutos
+    </span>
+    {% if r.link_meet %}
+      <a class="btn btn-primary rounded-pill px-4" href="{{ r.link_meet }}" target="_blank" rel="noopener">Entrar na reunião</a>
+    {% else %}
+      <span class="small text-muted">O link ainda será disponibilizado.</span>
+    {% endif %}
+  </div>
+{% endfor %}
+
 <a class="in-card mb-4" href="{% url 'portal_aluno:questionarios' %}">
   <span class="in-bola"><i data-lucide="clipboard-check"></i></span>
   <span class="flex-grow-1">
