@@ -2,10 +2,11 @@ import re
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 
 from .models import Aluno, Responsavel
 from .validators import somente_digitos, validar_cpf
-from apps.turmas.models import Serie
+from apps.turmas.models import Matricula, Serie, Turma
 
 
 def limpar_celular(valor):
@@ -34,10 +35,27 @@ def _aplicar_css(form):
         campo.widget.attrs.setdefault("class", css)
 
 
+def _unidade_valida(texto):
+    """Devolve a opção válida de Aluno.Unidade para o texto (ignora maiúsculas), ou ""."""
+    texto = (texto or "").strip().upper()
+    for valor in Aluno.Unidade.values:
+        if valor.upper() == texto:
+            return valor
+    return ""
+
+
 class AlunoForm(forms.ModelForm):
     email = forms.EmailField(label="E-mail", required=False)
     celular = forms.CharField(
         label="Celular", required=False, max_length=20, widget=_widget_celular()
+    )
+
+    # --- turma: não é campo do Aluno, é a matrícula ATIVA. Ao trocar, o histórico é mantido ---
+    turma = forms.ModelChoiceField(
+        label="Turma",
+        queryset=Turma.objects.none(),
+        required=False,
+        help_text="Ao trocar, a matrícula anterior é encerrada como \"Transferida de turma\" e o histórico fica preservado.",
     )
 
     # --- responsável: não é campo do Aluno, é uma escolha feita na própria tela ---
@@ -80,8 +98,39 @@ class AlunoForm(forms.ModelForm):
         cpf.max_length = 14
         cpf.widget.attrs["maxlength"] = 14
 
+        # Matrícula ativa do aluno (None se for novo ou se ainda não tem turma)
+        self.atual = None
+        if self.instance.pk:
+            self.atual = (
+                self.instance.matriculas
+                .filter(situacao=Matricula.Situacao.ATIVA)
+                .select_related("turma__serie", "turma__unidade", "turma__ano_letivo")
+                .first()
+            )
+
         if not self.instance.pk:
             self.fields["unidade"].initial = Aluno.Unidade.CENTRO
+        else:
+            # o banco pode ter "CENTRO" em maiúsculas; as opções são "Centro"/"Chiara"
+            valida = _unidade_valida(self.instance.unidade)
+            if not valida and self.atual:
+                valida = _unidade_valida(self.atual.turma.unidade.nome)  # aluno sem unidade: usa a da turma
+            if valida:
+                self.initial["unidade"] = valida
+
+        # Turma: só turmas ativas (mais a atual, mesmo que tenha sido desativada)
+        filtro = Q(ativa=True)
+        if self.atual:
+            filtro |= Q(pk=self.atual.turma_id)
+        turmas = Turma.objects.filter(filtro).select_related("serie", "unidade", "ano_letivo")
+        turma = self.fields["turma"]
+        turma.queryset = turmas
+        turma.label_from_instance = lambda t: f"{t.ano_letivo} · {t.unidade} · {t.nome}"
+        turma.empty_label = None if self.atual else "Sem turma"
+        if self.atual:
+            self.initial["turma"] = self.atual.turma_id
+        # usado no template para a Série acompanhar a turma escolhida
+        self.turma_series = {t.pk: t.serie.nome for t in turmas}
 
         # Responsável pedagógico: só usuários ativos com perfil orientador
         # (limit_choices_to do model)
@@ -110,11 +159,11 @@ class AlunoForm(forms.ModelForm):
             ]
             self.fields["responsavel_opcao"].initial = "nenhum"
 
-                    # Série: lista vinda da tabela Serie, em vez de texto livre
+        # Série: lista vinda da tabela Serie, em vez de texto livre
         nomes = list(Serie.objects.values_list("nome", flat=True))
-        atual = self.instance.serie if self.instance.pk else None
-        if atual and atual not in nomes:
-            nomes.append(atual)  # mantém uma série antiga que não está na tabela
+        atual_serie = self.instance.serie if self.instance.pk else None
+        if atual_serie and atual_serie not in nomes:
+            nomes.append(atual_serie)  # mantém uma série antiga que não está na tabela
         self.fields["serie"] = forms.ChoiceField(
             label="Série",
             required=False,

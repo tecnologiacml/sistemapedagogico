@@ -4,11 +4,13 @@ from django.db import transaction
 from django.db.models import Prefetch, ProtectedError, Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.views.generic import (
     CreateView, DeleteView, DetailView, ListView, UpdateView,
 )
 
 from apps.turmas.models import AnoLetivo, Matricula, Serie, Turma, Unidade
+from apps.turmas.services import MatriculaInvalida, matricular
 from apps.usuarios.auditoria import registrar_evento
 from apps.usuarios.mixins import PerfilRequiredMixin
 from apps.usuarios.models import RegistroAuditoria
@@ -102,7 +104,7 @@ class AlunoDetailView(LoginRequiredMixin, DetailView):
 
 
 class AlunoSalvarMixin(PodeEditarMixin):
-    """Cuida do formulário do aluno + (opcionalmente) do formulário do responsável."""
+    """Cuida do formulário do aluno + (opcionalmente) do formulário do responsável + a turma."""
 
     form_class = AlunoForm
     success_url = reverse_lazy("alunos:lista")
@@ -128,7 +130,13 @@ class AlunoSalvarMixin(PodeEditarMixin):
         resp_ok = resp_form.is_valid() if cadastrar_novo else True
 
         if aluno_ok and resp_ok:
-            return self._salvar(form, resp_form if cadastrar_novo else None)
+            try:
+                return self._salvar(form, resp_form if cadastrar_novo else None)
+            except MatriculaInvalida as erro:
+                # a transação inteira foi desfeita (aluno, responsável e matrícula): nada ficou pela metade
+                if "pk" not in self.kwargs:
+                    self.object = None
+                form.add_error("turma", str(erro))
         return self.render_to_response(self.get_context_data(form=form, resp_form=resp_form))
 
     @staticmethod
@@ -145,6 +153,13 @@ class AlunoSalvarMixin(PodeEditarMixin):
         aluno = form.save(commit=False)
         novo = aluno.pk is None
 
+        # Turma: só troca se escolheu uma turma diferente da matrícula ativa
+        turma = form.cleaned_data.get("turma")
+        atual = form.atual
+        trocar_turma = turma is not None and (atual is None or atual.turma_id != turma.pk)
+        if trocar_turma:
+            aluno.serie = turma.serie.nome  # a série acompanha a turma
+
         if opcao == "novo":
             aluno.responsavel = resp_form.save()
         elif opcao == "existente":
@@ -155,6 +170,12 @@ class AlunoSalvarMixin(PodeEditarMixin):
 
         aluno.save()
         self.object = aluno
+
+        if trocar_turma:
+            data = timezone.localdate()
+            if atual:
+                data = max(data, atual.data_inicio)  # mesma regra da tela "Trocar de turma"
+            matricular(aluno, turma, data)  # a mesma função do botão do detalhe: preserva o histórico
 
         campos = [] if novo else self._campos_alterados(form)
         if novo or campos:
