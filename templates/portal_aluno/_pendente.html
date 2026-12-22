@@ -1,0 +1,9 @@
+<div class="pa-card">
+  <div class="pa-icone"><i data-lucide="file-text"></i></div>
+  <div class="pa-texto">
+    <span class="pa-selo">Pendente</span>
+    <h2 class="h5 my-2">{{ q.titulo }}</h2>
+    <span class="text-muted small"><i data-lucide="calendar"></i> Disponível até {{ q.prazo|date:"d/m/Y" }}</span>
+  </div>
+  <a class="pa-btn cheio" href="{% url 'portal_aluno:questionario' q.id %}">Responder <i data-lucide="arrow-right"></i></a>
+</div>
