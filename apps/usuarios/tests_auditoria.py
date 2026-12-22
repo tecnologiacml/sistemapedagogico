@@ -118,6 +118,7 @@ EXIGE = {
     "questionarios:aplicar": "pode_aplicar_questionarios",
     # Portal do aluno (US-048): só a conta de aluno tem esta permissão.
     "portal_aluno:inicio": "pode_responder_questionarios",
+     "portal_aluno:questionarios": "pode_responder_questionarios",
     "portal_aluno:questionario": "pode_responder_questionarios",  # responder um questionário (só os dele)
 }
 
@@ -273,7 +274,7 @@ class AutorizacaoPorPerfilTests(TestCase):
         """Toda tela que não é do aluno devolve para a área dele, inclusive o início e a lista de alunos."""
         aluno = self.usuario(P.ALUNO)
         self.client.force_login(aluno)
-        liberadas = {"portal_aluno:inicio", "portal_aluno:questionario", "usuarios:senha"}
+        liberadas = {"portal_aluno:inicio", "portal_aluno:questionario", "portal_aluno:questionarios", "usuarios:senha"}
         for nome in EXIGE:
             if nome in liberadas:
                 continue
