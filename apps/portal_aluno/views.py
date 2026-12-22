@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
@@ -7,6 +9,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.encontros.models import Agendamento
 from apps.questionarios.models import AplicacaoAluno, OpcaoPergunta, Pergunta, Questionario, Resposta
 from apps.usuarios.auditoria import registrar_evento
 from apps.usuarios.mixins import PerfilRequiredMixin
@@ -63,6 +66,18 @@ def _listas(user):
     }
 
 
+def _reunioes(user):
+    """Encontros online do próprio aluno que ainda não terminaram."""
+    aluno = _aluno_da_conta(user)
+    if not aluno:
+        return []
+    agora = timezone.now()
+    recentes = Agendamento.objects.filter(
+        aluno=aluno, cancelado=False, inicio__gte=agora - timedelta(days=1)
+    ).order_by("inicio")
+    return [a for a in recentes if a.inicio + timedelta(minutes=a.duracao_min) >= agora]
+
+
 class InicioAlunoView(PerfilRequiredMixin, TemplateView):
     """Tela inicial do aluno. Mostra só o que é dele (RNF-004)."""
 
@@ -72,6 +87,7 @@ class InicioAlunoView(PerfilRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx.update(_listas(self.request.user))
+        ctx["reunioes"] = _reunioes(self.request.user)
         return ctx
 
 

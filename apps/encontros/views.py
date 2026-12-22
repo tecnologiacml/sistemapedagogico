@@ -315,7 +315,7 @@ class AgendamentoListView(PerfilRequiredMixin, ListView):
 
 
 class AgendamentoCreateView(PerfilRequiredMixin, CreateView):
-    permissao = "pode_editar_encontros"
+    permissao = "pode_agendar_encontros"
     model = Agendamento
     form_class = AgendamentoForm
     template_name = "encontros/agendamento_form.html"
@@ -337,7 +337,7 @@ class AgendamentoCreateView(PerfilRequiredMixin, CreateView):
 
 
 class AgendamentoUpdateView(PerfilRequiredMixin, UpdateView):
-    permissao = "pode_editar_encontros"
+    permissao = "pode_agendar_encontros"
     model = Agendamento
     form_class = AgendamentoForm
     template_name = "encontros/agendamento_form.html"

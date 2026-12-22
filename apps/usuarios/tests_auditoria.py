@@ -66,8 +66,8 @@ EXIGE = {
     "encontros:buscar_aluno": "pode_editar_encontros",
     "encontros:exportar": "pode_exportar_dados",
     "encontros:agendamentos": "pode_ver_conteudo_pedagogico",
-    "encontros:agendar": "pode_editar_encontros",
-    "encontros:editar_agendamento": "pode_editar_encontros",
+    "encontros:agendar": "pode_agendar_encontros",
+    "encontros:editar_agendamento": "pode_agendar_encontros",
     # Indicadores (US-028 e US-036): só números agregados, para quem consulta indicadores.
     "encontros:indicadores": "pode_ver_indicadores",
     "encontros:indicadores_orientacao": "pode_ver_indicadores",
