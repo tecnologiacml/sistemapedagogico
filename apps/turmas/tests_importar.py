@@ -210,8 +210,8 @@ class TelaImportacaoTests(BaseImportacao):
         corpo = r.content.decode("utf-8-sig")
         self.assertEqual(r["Content-Type"].split(";")[0], "text/csv")
         self.assertIn("ra;nome;unidade;turma", corpo)
-        self.assertIn("Maria Silva", corpo)
-        self.assertNotIn("João Souza", corpo)
+        self.assertIn("MARIA SILVA", corpo)
+        self.assertNotIn("JOÃO SOUZA", corpo)
 
     def test_planilha_exportada_volta_como_entrada(self):
         self.client.force_login(self.sec)

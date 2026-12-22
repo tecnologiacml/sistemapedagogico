@@ -38,7 +38,7 @@ class InicioTests(TestCase):
         imagens_antes = self.client.get(reverse("home")).content.decode().count("<img")  # logo do menu
         Aluno.objects.create(nome="Maria Aniversariante", data_nascimento=hoje.replace(year=hoje.year - 10))
         r = self.client.get(reverse("home"))
-        self.assertContains(r, "Maria Aniversariante")
+        self.assertContains(r, "MARIA ANIVERSARIANTE")
         self.assertContains(r, "Hoje")
         self.assertEqual(r.content.decode().count("<img"), imagens_antes)  # aluno sem foto: nenhuma imagem a mais
 

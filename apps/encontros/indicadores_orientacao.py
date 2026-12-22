@@ -7,6 +7,7 @@ from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
 
 from apps.alunos.models import Aluno
+from apps.alunos.textos import maiusculo
 
 from .models import Encontro
 
@@ -45,8 +46,9 @@ def calcular(de=None, ate=None, serie=""):
     encontros = Encontro.objects.filter(aluno__unidade=UNIDADE_PILOTO)
     alunos = Aluno.objects.filter(unidade=UNIDADE_PILOTO)
     if serie:
-        encontros = encontros.filter(aluno__serie=serie)
-        alunos = alunos.filter(serie=serie)
+        # o aluno é gravado em MAIÚSCULAS e a lista de séries pode vir com outra caixa
+        encontros = encontros.filter(Q(aluno__serie__iexact=serie) | Q(aluno__serie=maiusculo(serie)))
+        alunos = alunos.filter(Q(serie__iexact=serie) | Q(serie=maiusculo(serie)))
     if de:
         encontros = encontros.filter(data__gte=de)
     if ate:
