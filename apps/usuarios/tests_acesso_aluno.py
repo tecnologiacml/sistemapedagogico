@@ -78,7 +78,7 @@ class AcessoAlunoTests(TestCase):
         })
         self.assertEqual(r.status_code, 302)
         r = self.client.get(reverse("portal_aluno:inicio"))
-        self.assertContains(r, "Alexya")
+        self.assertContains(r, "ALEXYA")  # o cadastro grava o nome em maiúsculas
 
     # ---- isolamento (RNF-002 / US-048) ----
     def test_aluno_so_abre_a_propria_area(self):

@@ -274,6 +274,7 @@ class RegistroAuditoria(models.Model):
         QUEST_DEVOLVIDO = "quest_devolvido", "Questionário devolvido"
         QUEST_ENCERRADO = "quest_encerrado", "Questionário encerrado"
         QUEST_APLICADO = "quest_aplicado", "Questionário aplicado"
+        QUEST_RESPONDIDO = "quest_respondido", "Questionário respondido pelo aluno"
         EXPORTADO = "exportado", "Dados exportados"
 
     class Resultado(models.TextChoices):
