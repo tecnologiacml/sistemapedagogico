@@ -5,6 +5,7 @@ from django.db.models import Prefetch, ProtectedError, Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.utils import timezone
+from apps.questionarios.models import AplicacaoAluno, Resposta
 from django.views.generic import (
     CreateView, DeleteView, DetailView, ListView, UpdateView,
 )
@@ -101,6 +102,29 @@ class AlunoDetailView(LoginRequiredMixin, DetailView):
     queryset = Aluno.objects.select_related("responsavel", "responsavel_pedagogico").prefetch_related(
         "matriculas__turma__serie", "matriculas__turma__unidade", "matriculas__turma__ano_letivo"
     )
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        u = self.request.user
+        # US-049 e RN-14: só o tutor responsável por este aluno vê as respostas
+        pode = (
+            u.eh_tutor
+            and u.pode_ver_conteudo_pedagogico
+            and self.object.responsavel_pedagogico_id == u.pk
+        )
+        ctx["pode_ver_respostas"] = pode
+        if pode:
+            ctx["questionarios_respondidos"] = (
+                AplicacaoAluno.objects.filter(aluno=self.object, situacao=AplicacaoAluno.Situacao.RESPONDIDO)
+                .select_related("aplicacao__questionario")
+                .prefetch_related(Prefetch(
+                    "respostas",
+                    queryset=Resposta.objects.select_related("pergunta", "opcao")
+                    .order_by("pergunta__ordem", "pergunta_id"),
+                ))
+                .order_by("-respondido_em")
+            )
+        return ctx
 
 
 class AlunoSalvarMixin(PodeEditarMixin):

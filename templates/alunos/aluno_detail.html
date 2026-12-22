@@ -3,7 +3,7 @@
 {% block conteudo %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0">{{ object.nome }}</h1>
-    <div>
+  <div>
     {% if user.pode_propor_intervencoes and user.pode_ver_conteudo_pedagogico %}<a class="btn btn-outline-primary" href="{% url 'intervencoes:propor' object.pk %}">Propor intervenção</a>{% endif %}
     {% if user.pode_gerenciar_acesso_aluno %}<a class="btn btn-outline-secondary" href="{% url 'usuarios:acesso_aluno' object.pk %}">Acesso do aluno</a>{% endif %}
     {% if user.pode_editar_alunos %}<a class="btn btn-primary" href="{% url 'alunos:editar' object.pk %}">Editar</a>{% endif %}
@@ -65,6 +65,29 @@
   {% if user.pode_editar_alunos %}<a class="btn btn-outline-primary btn-sm" href="{% url 'alunos:editar' object.pk %}#responsavel">Adicionar responsável</a>{% endif %}
   {% endif %}
 </div></div>
+
+{% if pode_ver_respostas %}
+<div class="card shadow-sm mt-3"><div class="card-body">
+  <h2 class="h5 mb-3">Questionários</h2>
+  {% for d in questionarios_respondidos %}
+    <details class="border rounded p-3 mb-2">
+      <summary>
+        <strong>{{ d.aplicacao.questionario.titulo }}</strong>
+        <span class="small text-muted">· respondido em {{ d.respondido_em|date:"d/m/Y H:i" }}</span>
+        <span class="badge text-bg-secondary">Autodeclarado</span>
+      </summary>
+      <div class="mt-3">
+        {% for r in d.respostas.all %}
+          <p class="mb-1 fw-semibold">{{ r.pergunta.texto }}</p>
+          <p>{% if r.opcao %}{{ r.opcao.texto }}{% else %}{{ r.texto|linebreaksbr }}{% endif %}</p>
+        {% endfor %}
+      </div>
+    </details>
+  {% empty %}
+    <p class="text-muted mb-0">Nenhum questionário respondido ainda.</p>
+  {% endfor %}
+</div></div>
+{% endif %}
 
 <div class="mt-3">
   <a class="btn btn-secondary" href="{% url 'alunos:lista' %}">Voltar</a>
