@@ -93,7 +93,7 @@ class Command(BaseCommand):
 
         series, series_novas = {}, 0
         for nome, ordem, nivel in SERIES:
-            obj, criada = Serie.objects.update_or_create(
+            obj, criada = Serie.objects.get_or_create(
                 nome=nome, defaults={"ordem": ordem, "nivel": nivel}
             )
             series[nome] = obj
@@ -101,14 +101,15 @@ class Command(BaseCommand):
 
         turmas_novas = 0
         for nome, serie_nome in TURMAS:
-            _obj, criada = Turma.objects.update_or_create(
+            if "TARDE" in nome:
+                turno = Turma.Turno.TARDE
+            elif "MANHÃ" in nome:
+                turno = Turma.Turno.MANHA
+            else:
+                turno = ""  
+            _obj, criada = Turma.objects.get_or_create(
                 unidade=unidade, ano_letivo=ano, nome=nome,
-                defaults={
-                    "serie": series[serie_nome],
-                    "ativa": True,
-                    # se o nome tem "TARDE", o turno é Tarde; senão, Manhã
-                    "turno": Turma.Turno.TARDE if "TARDE" in nome else Turma.Turno.MANHA,
-                },
+                defaults={"serie": series[serie_nome], "ativa": True, "turno": turno},
             )
             turmas_novas += criada
 
