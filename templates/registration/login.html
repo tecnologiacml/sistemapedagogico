@@ -92,7 +92,33 @@
           e-mail de recuperação, peça uma nova senha provisória à coordenação.</p>
         {% endif %}
         {% if tipo == "aluno" or tipo == "equipe" %}
-        <a class="voltar" href="{% url 'login' %}">← Escolher outra entrada</a>
+        <a href="{% url 'login' %}" class="btn btn-outline-secondary w-100 py-2">← Escolher outra entrada</a>
+<script>
+document.querySelectorAll('input[type=password]').forEach(function (campo) {
+  if (campo.dataset.olho) return;
+  campo.dataset.olho = '1';
+  var caixa = document.createElement('div');
+  caixa.style.position = 'relative';
+  campo.parentNode.insertBefore(caixa, campo);
+  caixa.appendChild(campo);
+  campo.style.paddingRight = '56px';
+  var icone = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  var botao = document.createElement('button');
+  botao.type = 'button';
+  botao.style.cssText = 'position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;color:#64748b;cursor:pointer';
+  function desenhar() {
+    var visivel = campo.type === 'text';
+    botao.innerHTML = icone + (visivel ? '<path d="M3 3l18 18"/>' : '') + '</svg>';
+    botao.setAttribute('aria-label', visivel ? 'Ocultar senha' : 'Mostrar senha');
+  }
+  botao.addEventListener('click', function () {
+    campo.type = campo.type === 'password' ? 'text' : 'password';
+    desenhar();
+  });
+  desenhar();
+  caixa.appendChild(botao);
+});
+</script>
         {% endif %}
       </form>
       {% if tipo == "aluno" %}
