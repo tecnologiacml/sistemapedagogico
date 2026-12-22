@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -14,7 +14,7 @@ from apps.usuarios.mixins import registrar_acesso_negado
 from apps.usuarios.models import RegistroAuditoria
 
 from .forms import AplicacaoForm, DevolucaoForm, PerguntaForm, QuestionarioForm
-from .models import Aplicacao, AplicacaoAluno, OpcaoPergunta, Pergunta, Questionario
+from .models import Aplicacao, AplicacaoAluno, OpcaoPergunta, Pergunta, Questionario, Resposta
 
 A = RegistroAuditoria.Acao
 S = Questionario.Situacao
@@ -119,6 +119,23 @@ def detalhe(request, pk):
     if not (u.pode_criar_questionarios or u.pode_aprovar_questionarios):
         aplicacoes = aplicacoes.filter(aplicado_por=u)  # tutor vê só as suas
 
+    pode_ver_respostas = u.eh_tutor and u.pode_ver_conteudo_pedagogico
+    respondidos_meus = []
+    if pode_ver_respostas:
+        respondidos_meus = (
+            AplicacaoAluno.objects.filter(
+                aplicacao__questionario=q,
+                aluno__responsavel_pedagogico=u,
+                situacao=AplicacaoAluno.Situacao.RESPONDIDO,
+            )
+            .select_related("aluno")
+            .prefetch_related(Prefetch(
+                "respostas",
+                queryset=Resposta.objects.select_related("pergunta", "opcao")
+                .order_by("pergunta__ordem", "pergunta_id"),
+            ))
+            .order_by("aluno__nome")
+        )
     return render(request, "questionarios/detalhe.html", {
         "q": q,
         "perguntas": q.perguntas.prefetch_related("opcoes"),
@@ -129,6 +146,8 @@ def detalhe(request, pk):
         "pode_decidir": u.pode_aprovar_questionarios and q.situacao == S.EM_APROVACAO,
         "pode_encerrar": u.pode_aprovar_questionarios and q.situacao == S.APROVADO,
         "pode_aplicar": u.pode_aplicar_questionarios and q.situacao == S.APROVADO,
+        "pode_ver_respostas": pode_ver_respostas,
+        "respondidos_meus": respondidos_meus,
     })
 
 
