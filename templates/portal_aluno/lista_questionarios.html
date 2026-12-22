@@ -1,34 +1,39 @@
 {% extends "base.html" %}
 {% block titulo %}Questionários · Área do aluno{% endblock %}
+{% block extra_head %}{% include "portal_aluno/_estilo.html" %}{% endblock %}
 {% block conteudo %}
-<h1 class="h3 mb-4">Meus questionários</h1>
-
-<div class="card ml-form card-body mb-3">
-  <h2 class="h5 mb-3">Para responder</h2>
-  {% for q in pendentes %}
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-      <div><strong>{{ q.titulo }}</strong><br><span class="small text-muted">Até {{ q.prazo|date:"d/m/Y" }}</span></div>
-      <a class="btn btn-primary btn-sm" href="{% url 'portal_aluno:questionario' q.id %}">Responder</a>
-    </div>
-  {% empty %}<p class="text-muted mb-0">Nada pendente.</p>
-  {% endfor %}
+<div class="pa-banner">
+  <div class="pa-icone"><i data-lucide="clipboard-check"></i></div>
+  <div><h1 class="h2">Questionários</h1><p class="mb-0">Acesse e responda aos questionários da sua escola.</p></div>
 </div>
 
-<div class="card ml-form card-body mb-3">
-  <h2 class="h5 mb-3">Respondidos</h2>
-  {% for q in respondidos %}
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-      <div><strong>{{ q.titulo }}</strong><br><span class="small text-muted">Respondido em {{ q.respondido_em|date:"d/m/Y" }}</span></div>
-      <a class="btn btn-outline-secondary btn-sm" href="{% url 'portal_aluno:questionario' q.id %}">Ver minhas respostas</a>
-    </div>
-  {% empty %}<p class="text-muted mb-0">Você ainda não respondeu nenhum.</p>
-  {% endfor %}
+<ul class="nav nav-pills pa-abas gap-2 mb-4">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#aba-pendentes" type="button"><i data-lucide="clock"></i> Pendentes ({{ pendentes|length }})</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#aba-respondidos" type="button"><i data-lucide="check"></i> Respondidos ({{ respondidos|length }})</button></li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="aba-pendentes">
+    {% for q in pendentes %}{% include "portal_aluno/_pendente.html" %}
+    {% empty %}<p class="text-muted">Nada pendente. Tudo em dia!</p>{% endfor %}
+  </div>
+  <div class="tab-pane fade" id="aba-respondidos">
+    {% for q in respondidos %}
+      <div class="pa-card">
+        <div class="pa-icone"><i data-lucide="check"></i></div>
+        <div class="pa-texto">
+          <span class="pa-selo ok">Respondido</span>
+          <h2 class="h5 my-2">{{ q.titulo }}</h2>
+          <span class="text-muted small"><i data-lucide="calendar"></i> Respondido em {{ q.respondido_em|date:"d/m/Y" }}</span>
+        </div>
+        <a class="pa-btn" href="{% url 'portal_aluno:questionario' q.id %}"><i data-lucide="eye"></i> Ver detalhes</a>
+      </div>
+    {% empty %}<p class="text-muted">Você ainda não respondeu nenhum.</p>{% endfor %}
+  </div>
 </div>
 
 {% if vencidos %}
-<div class="card ml-form card-body">
-  <h2 class="h5 mb-3">Prazo encerrado</h2>
-  {% for q in vencidos %}<p class="mb-1">{{ q.titulo }} <span class="small text-muted">· prazo era {{ q.prazo|date:"d/m/Y" }}</span></p>{% endfor %}
-</div>
+  <h2 class="h5 mt-4">Prazo encerrado</h2>
+  {% for q in vencidos %}<p class="mb-1 text-muted">{{ q.titulo }} · prazo era {{ q.prazo|date:"d/m/Y" }}</p>{% endfor %}
 {% endif %}
 {% endblock %}
