@@ -124,6 +124,7 @@ if 'test' in sys.argv:
         'importacao': None,
         'intervencoes': None,
         'questionarios': None,
+        'turmas': None,
     }
 
 

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}{{ q.titulo }} · Área do aluno{% endblock %}
+{% block conteudo %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ q.titulo }}</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'portal_aluno:inicio' %}">Voltar</a>
+</div>
+{% if q.descricao %}<p class="text-muted">{{ q.descricao|linebreaksbr }}</p>{% endif %}
+
+{% if modo == "indisponivel" %}
+  <div class="alert alert-warning" role="alert">Este questionário não está mais disponível para resposta (o prazo terminou ou ele foi encerrado).</div>
+
+{% elif modo == "lido" %}
+  <div class="alert alert-success" role="alert">Você respondeu em {{ dest.respondido_em|date:"d/m/Y H:i" }}. As respostas não podem ser alteradas.</div>
+  <div class="card ml-form card-body">
+    {% for p in perguntas %}
+      <div class="mb-3">
+        <p class="mb-1 fw-semibold">{{ forloop.counter }}. {{ p.texto }}</p>
+        <p class="mb-0">{{ p.resposta_texto|default:"— sem resposta —"|linebreaksbr }}</p>
+      </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <p class="small text-muted">Responda com sinceridade: não existe resposta certa ou errada. Prazo: {{ dest.aplicacao.prazo|date:"d/m/Y" }}.
+    Depois de enviar, não dá para alterar.</p>
+  <form method="post" class="card ml-form card-body" novalidate>
+    {% csrf_token %}
+    {% for p in perguntas %}
+      <fieldset class="mb-4">
+        <legend class="fs-6 fw-semibold">{{ forloop.counter }}. {{ p.texto }}{% if p.obrigatoria %} <span class="text-danger" aria-label="obrigatória">*</span>{% endif %}</legend>
+        {% if p.tipo == "OBJETIVA" %}
+          {% for o in p.opcoes.all %}
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="p_{{ p.pk }}" id="o_{{ o.pk }}" value="{{ o.pk }}"
+                {% for k, v in valores.items %}{% if k == p.pk and v == o.pk|stringformat:"s" %}checked{% endif %}{% endfor %}>
+              <label class="form-check-label" for="o_{{ o.pk }}">{{ o.texto }}</label>
+            </div>
+          {% endfor %}
+        {% else %}
+          <textarea class="form-control" name="p_{{ p.pk }}" rows="3" maxlength="2000" aria-label="{{ p.texto }}">{% for k, v in valores.items %}{% if k == p.pk %}{{ v }}{% endif %}{% endfor %}</textarea>
+        {% endif %}
+        {% for k, e in erros.items %}{% if k == p.pk %}<div class="text-danger small mt-1">{{ e }}</div>{% endif %}{% endfor %}
+      </fieldset>
+    {% endfor %}
+    <div><button class="btn btn-primary">Enviar respostas</button></div>
+  </form>
+{% endif %}
+{% endblock %}

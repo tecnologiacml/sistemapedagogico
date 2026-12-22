@@ -1,4 +1,4 @@
-"""US-002 · Autorização por perfil, conferida no servidor.
+﻿"""US-002 · Autorização por perfil, conferida no servidor.
 
 Critério de aceite: teste com cada perfil comprova concessão e bloqueio de operações.
 
@@ -24,6 +24,17 @@ SENHA = "Senha#Forte2026x"
 # Rotas abertas a qualquer pessoa, mesmo sem login.
 PUBLICAS = {"login", "logout", "password_reset", "password_reset_done",
             "password_reset_confirm", "password_reset_complete"}
+
+
+def _modulo_questionarios(u):
+    return u.pode_criar_questionarios or u.pode_aprovar_questionarios or u.pode_aplicar_questionarios
+
+
+# Rotas que só aceitam POST: o teste as chama com POST, senão o 405 aparece antes da checagem de permissão.
+SO_POST = {
+    "questionarios:pergunta_excluir", "questionarios:enviar", "questionarios:duplicar",
+    "questionarios:aprovar", "questionarios:encerrar",
+}
 
 
 def _admin_ou_auditor(u):
@@ -86,8 +97,28 @@ EXIGE = {
     "intervencoes:devolver": "pode_autorizar_intervencoes",
     "intervencoes:minhas": "eh_tutor",
     "intervencoes:aplicar": "eh_tutor",
+    # Importação do RA dos alunos.
+    "importacao:importar_ra": "pode_importar_planilhas",
+    "importacao:previa_ra": "pode_importar_planilhas",
+    "importacao:resultado_ra": "pode_importar_planilhas",
+    "importacao:problemas_ra_csv": "pode_importar_planilhas",
+    # Questionários (EP-09): quem cria, aprova ou aplica entra no módulo; cada ação tem a sua regra.
+    "questionarios:lista": _modulo_questionarios,
+    "questionarios:detalhe": _modulo_questionarios,
+    "questionarios:duplicar": _modulo_questionarios,
+    "questionarios:editar": _modulo_questionarios,  # a regra fina (autor + rascunho) é conferida na view
+    "questionarios:pergunta_nova": _modulo_questionarios,
+    "questionarios:pergunta_editar": _modulo_questionarios,
+    "questionarios:pergunta_excluir": _modulo_questionarios,
+    "questionarios:enviar": _modulo_questionarios,
+    "questionarios:criar": "pode_criar_questionarios",
+    "questionarios:aprovar": "pode_aprovar_questionarios",
+    "questionarios:devolver": "pode_aprovar_questionarios",
+    "questionarios:encerrar": "pode_aprovar_questionarios",
+    "questionarios:aplicar": "pode_aplicar_questionarios",
     # Portal do aluno (US-048): só a conta de aluno tem esta permissão.
     "portal_aluno:inicio": "pode_responder_questionarios",
+    "portal_aluno:questionario": "pode_responder_questionarios",  # responder um questionário (só os dele)
 }
 
 
@@ -178,7 +209,8 @@ class AutorizacaoPorPerfilTests(TestCase):
             self.client.force_login(usuario)
             for nome, regra in EXIGE.items():
                 with self.subTest(perfil=perfil.value, rota=nome):
-                    resposta = self.client.get(url_de(nome))
+                    chamar = self.client.post if nome in SO_POST else self.client.get
+                    resposta = chamar(url_de(nome))
                     if deve_passar(usuario, regra):
                         self.assertNotEqual(resposta.status_code, 403, "devia ter passado")
                     else:
@@ -241,7 +273,7 @@ class AutorizacaoPorPerfilTests(TestCase):
         """Toda tela que não é do aluno devolve para a área dele, inclusive o início e a lista de alunos."""
         aluno = self.usuario(P.ALUNO)
         self.client.force_login(aluno)
-        liberadas = {"portal_aluno:inicio", "usuarios:senha"}
+        liberadas = {"portal_aluno:inicio", "portal_aluno:questionario", "usuarios:senha"}
         for nome in EXIGE:
             if nome in liberadas:
                 continue
