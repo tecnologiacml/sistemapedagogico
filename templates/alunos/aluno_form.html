@@ -13,9 +13,10 @@
       {% include "alunos/_campo.html" with field=form.data_nascimento col="col-md-4" %}
       {% include "alunos/_campo.html" with field=form.ra col="col-md-4" %}
       {% include "alunos/_campo.html" with field=form.cpf col="col-md-4" %}
+      {% include "alunos/_campo.html" with field=form.unidade col="col-md-4" %}
+      {% include "alunos/_campo.html" with field=form.turma col="col-md-8" %}
       {% include "alunos/_campo.html" with field=form.serie col="col-md-4" %}
-      {% include "alunos/_campo.html" with field=form.unidade col="col-md-6" %}
-      {% include "alunos/_campo.html" with field=form.responsavel_pedagogico col="col-md-6" %}
+      {% include "alunos/_campo.html" with field=form.responsavel_pedagogico col="col-md-12" %}
     </div>
   </div></div>
 
@@ -64,6 +65,7 @@
   </div>
 </form>
 
+{{ form.turma_series|json_script:"turma-series" }}
 <script>
 (function () {
   var radios = document.querySelectorAll('input[name="responsavel_opcao"]');
@@ -77,6 +79,17 @@
   }
   radios.forEach(function (r) { r.addEventListener('change', atualizar); });
   atualizar();
+
+  // ao escolher a turma, a Série acompanha (a turma já pertence a uma série)
+  var turma = document.getElementById('{{ form.turma.id_for_label }}');
+  var serie = document.getElementById('{{ form.serie.id_for_label }}');
+  var mapa = JSON.parse(document.getElementById('turma-series').textContent);
+  if (turma && serie) {
+    turma.addEventListener('change', function () {
+      var nome = mapa[turma.value];
+      if (nome) serie.value = nome;
+    });
+  }
 })();
 </script>
 {% endblock %}
