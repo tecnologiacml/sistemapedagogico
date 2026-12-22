@@ -19,7 +19,8 @@
     <ul class="ml-nav">
       {% if user.eh_aluno %}
       <li class="ml-grupo">Aluno</li>
-      <li><a href="{% url 'portal_aluno:inicio' %}" class="{% if request.resolver_match.namespace == 'portal_aluno' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'portal_aluno' %} aria-current="page"{% endif %}><i data-lucide="home"></i>Início</a></li>
+    <li><a href="{% url 'portal_aluno:inicio' %}" class="{% if request.resolver_match.url_name == 'inicio' %}ativo{% endif %}"><i data-lucide="home"></i>Início</a></li>
+    <li><a href="{% url 'portal_aluno:questionarios' %}" class="{% if request.resolver_match.url_name == 'questionarios' or request.resolver_match.url_name == 'questionario' %}ativo{% endif %}"><i data-lucide="list-checks"></i>Questionários</a></li>
       {% else %}
       <li class="ml-grupo">Pedagógico</li>
       <li><a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}><i data-lucide="home"></i>Início</a></li>
