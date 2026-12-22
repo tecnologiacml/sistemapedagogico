@@ -2,7 +2,7 @@ from django import forms
 
 from apps.alunos.models import Aluno
 
-from .models import TEMAS, Encontro
+from .models import TEMAS, Agendamento, Encontro
 
 
 class EncontroForm(forms.ModelForm):
@@ -86,3 +86,27 @@ class EncontroForm(forms.ModelForm):
     def save(self, commit=True):
         self.instance.numero = Encontro.proximo_numero(self.cleaned_data["aluno"])
         return super().save(commit=commit)
+
+
+class AgendamentoForm(forms.ModelForm):
+    class Meta:
+        model = Agendamento
+        fields = ["aluno", "inicio", "duracao_min", "link_meet", "cancelado"]
+        widgets = {
+            "inicio": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+            "link_meet": forms.URLInput(attrs={"placeholder": "https://meet.google.com/abc-defg-hij"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["aluno"].queryset = Aluno.objects.order_by("nome")
+        self.fields["aluno"].empty_label = "Selecione um aluno"
+        for nome, campo in self.fields.items():
+            if nome != "cancelado":
+                campo.widget.attrs.setdefault("class", "form-select" if nome == "aluno" else "form-control")
+
+    def clean_link_meet(self):
+        link = self.cleaned_data.get("link_meet", "")
+        if link and not link.startswith("https://meet.google.com/"):
+            raise forms.ValidationError("Cole um link que comece com https://meet.google.com/")
+        return link
