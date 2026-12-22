@@ -87,35 +87,6 @@ class Turma(models.Model):
         return " · ".join(partes)
 
 
-class Turma(models.Model):
-    """Turma de uma série, em uma unidade, em um ano letivo. Anos diferentes são turmas diferentes."""
-
-    class Turno(models.TextChoices):
-        MANHA = "manha", "Manhã"
-        TARDE = "tarde", "Tarde"
-
-    nome = models.CharField(max_length=100)
-    unidade = models.ForeignKey(Unidade, on_delete=models.PROTECT, related_name="turmas")
-    ano_letivo = models.ForeignKey(AnoLetivo, on_delete=models.PROTECT, related_name="turmas")
-    serie = models.ForeignKey(Serie, on_delete=models.PROTECT, related_name="turmas")
-    turno = models.CharField(max_length=10, choices=Turno.choices, blank=True, default="")
-    ativa = models.BooleanField(default=True)
-
-    class Meta:
-        db_table = "turmas"
-        ordering = ["-ano_letivo__ano", "unidade__nome", "serie__ordem", "nome"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["unidade", "ano_letivo", "nome"],
-                name="turma_unica_por_unidade_ano_nome",
-                violation_error_message="Já existe uma turma com este nome nesta unidade e neste ano letivo.",
-            )
-        ]
-
-    def __str__(self):
-        return f"{self.nome} · {self.ano_letivo}"
-
-
 class Matricula(models.Model):
     """Vínculo do estudante com uma turma (e, por ela, unidade, série e ano letivo).
 

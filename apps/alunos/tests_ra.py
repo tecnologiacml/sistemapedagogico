@@ -38,7 +38,7 @@ class RaUnicoTests(TestCase):
         r = self.client.post(reverse("alunos:criar"), self.dados(ra="RA123"))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "já está cadastrado")
-        self.assertContains(r, "Maria Silva")
+        self.assertContains(r, "MARIA SILVA")
         self.assertEqual(Aluno.objects.filter(ra="RA123").count(), 1)
 
     def test_ra_duplicado_em_outra_unidade_tambem_e_rejeitado(self):

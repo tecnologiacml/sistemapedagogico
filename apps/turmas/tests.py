@@ -33,9 +33,10 @@ class TurmasTests(TestCase):
         )
 
     def dados(self, **extra):
+        # série, unidade e ano chegam como texto (podem ser digitados); nível e turno são obrigatórios
         d = {
-            "nome": "Turma C", "serie": self.serie.pk, "unidade": self.centro.pk,
-            "ano_letivo": self.ano_atual.pk, "ativa": "on",
+            "nivel": "fundamental", "serie": self.serie.nome, "nome": "Turma C", "turno": "manha",
+            "unidade": self.centro.nome, "ano_letivo": str(self.ano_atual.ano), "ativa": "on",
         }
         d.update(extra)
         return d
@@ -89,16 +90,38 @@ class TurmasTests(TestCase):
     def test_mesmo_nome_em_anos_diferentes_e_permitido(self):
         self.client.force_login(self.admin)
         r = self.client.post(
-            reverse("turmas:criar"), self.dados(nome="Turma B", ano_letivo=self.ano_passado.pk, unidade=self.chiara.pk)
+            reverse("turmas:criar"), self.dados(nome="Turma B", ano_letivo=str(self.ano_passado.ano), unidade=self.chiara.nome)
         )
         self.assertRedirects(r, reverse("turmas:lista"))
 
-    def test_nome_repetido_na_mesma_unidade_e_ano_e_rejeitado(self):
+    def _turma_d(self, **extra):
+        dados = dict(nome="Turma D", unidade=self.centro, ano_letivo=self.ano_atual, serie=self.serie,
+                     turno=Turma.Turno.MANHA)
+        dados.update(extra)
+        return Turma.objects.create(**dados)
+
+    def test_nome_repetido_na_mesma_unidade_ano_serie_e_turno_e_rejeitado(self):
+        self._turma_d()
         self.client.force_login(self.admin)
-        r = self.client.post(reverse("turmas:criar"), self.dados(nome="Turma A"))
+        r = self.client.post(reverse("turmas:criar"), self.dados(nome="Turma D"))
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "Já existe uma turma")
-        self.assertEqual(Turma.objects.filter(nome="Turma A", ano_letivo=self.ano_atual).count(), 1)
+        self.assertContains(r, "Já existe esta turma")
+        self.assertEqual(Turma.objects.filter(nome="Turma D", ano_letivo=self.ano_atual).count(), 1)
+
+    def test_mesmo_nome_em_turno_diferente_e_permitido(self):
+        self._turma_d()
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("turmas:criar"), self.dados(nome="Turma D", turno="tarde"))
+        self.assertRedirects(r, reverse("turmas:lista"))
+        self.assertEqual(Turma.objects.filter(nome="Turma D", ano_letivo=self.ano_atual).count(), 2)
+
+    def test_mesmo_nome_em_series_diferentes_e_permitido(self):
+        self._turma_d()
+        Serie.objects.create(nome="7º ano", ordem=7)
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("turmas:criar"), self.dados(nome="Turma D", serie="7º ano"))
+        self.assertRedirects(r, reverse("turmas:lista"))
+        self.assertEqual(Turma.objects.filter(nome="Turma D", ano_letivo=self.ano_atual).count(), 2)
 
     def test_admin_edita_turma(self):
         self.client.force_login(self.admin)

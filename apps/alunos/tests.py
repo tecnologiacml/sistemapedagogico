@@ -61,11 +61,11 @@ class AlunoViewsTests(TestCase):
         r = self.client.post(reverse("alunos:criar"), self.dados())
         self.assertRedirects(r, reverse("alunos:lista"))
         novo = Aluno.objects.get(cpf="11144477735")
-        self.assertEqual(novo.nome, "João Souza")  # espaços normalizados
+        self.assertEqual(novo.nome, "JOÃO SOUZA")  # espaços normalizados e maiúsculas
         r = self.client.post(reverse("alunos:editar", args=[novo.pk]), self.dados(nome="João S."))
         self.assertRedirects(r, reverse("alunos:lista"))
         novo.refresh_from_db()
-        self.assertEqual(novo.nome, "João S.")
+        self.assertEqual(novo.nome, "JOÃO S.")
         self.assertEqual(self.client.post(reverse("alunos:excluir", args=[novo.pk])).status_code, 403)
 
     def test_admin_exclui(self):
@@ -86,9 +86,9 @@ class AlunoViewsTests(TestCase):
     def test_busca_por_nome_e_cpf(self):
         self.client.force_login(self.prof)
         r = self.client.get(reverse("alunos:lista"), {"q": "maria"})
-        self.assertContains(r, "Maria Silva")
+        self.assertContains(r, "MARIA SILVA")
         r = self.client.get(reverse("alunos:lista"), {"q": "529.982"})
-        self.assertContains(r, "Maria Silva")
+        self.assertContains(r, "MARIA SILVA")
         r = self.client.get(reverse("alunos:lista"), {"q": "zzz"})
         self.assertContains(r, "Nenhum aluno encontrado")
 

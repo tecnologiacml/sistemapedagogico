@@ -79,7 +79,7 @@ class EncontroTests(TestCase):
             res = r.json()["resultados"]
             self.assertEqual(len(res), 1)
             self.assertEqual(res[0]["numero"], 1)
-            self.assertEqual(res[0]["serie"], "3ª Série EM")
+            self.assertEqual(res[0]["serie"], "3ª SÉRIE EM")
 
     def test_tela_de_novo_encontro_abre(self):
         self.client.force_login(self.orient)

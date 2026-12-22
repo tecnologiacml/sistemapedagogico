@@ -5,7 +5,10 @@ Os indicadores mostram onde agir; não são diagnóstico automático.
 """
 from collections import Counter
 
+from django.db.models import Q
+
 from apps.alunos.models import Aluno
+from apps.alunos.textos import maiusculo
 
 from .models import TEMAS, Encontro
 
@@ -26,8 +29,9 @@ def calcular(de=None, ate=None, serie=""):
     alunos = Aluno.objects.all()
     encontros = Encontro.objects.all()
     if serie:
-        alunos = alunos.filter(serie=serie)
-        encontros = encontros.filter(aluno__serie=serie)
+        # o aluno é gravado em MAIÚSCULAS e a lista de séries pode vir com outra caixa
+        alunos = alunos.filter(Q(serie__iexact=serie) | Q(serie=maiusculo(serie)))
+        encontros = encontros.filter(Q(aluno__serie__iexact=serie) | Q(aluno__serie=maiusculo(serie)))
     if de:
         encontros = encontros.filter(data__gte=de)
     if ate:

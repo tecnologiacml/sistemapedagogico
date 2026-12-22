@@ -72,7 +72,7 @@ class MatriculaTests(TestCase):
     def test_matricula_mantem_unidade_e_serie_do_aluno_em_dia(self):
         matricular(self.aluno, self.t1c, date(2026, 2, 1))
         self.aluno.refresh_from_db()
-        self.assertEqual((self.aluno.unidade, self.aluno.serie), ("Chiara", "1º Ano EF"))
+        self.assertEqual((self.aluno.unidade, self.aluno.serie), ("Chiara", "1º ANO EF"))
 
     # --- tela ---
     def url(self):
