@@ -32,38 +32,53 @@ def _disponivel(dest, hoje=None):
     )
 
 
+def _listas(user):
+    """Questionários do aluno logado, separados por situação."""
+    aluno = _aluno_da_conta(user)
+    itens = []
+    if aluno:
+        hoje = timezone.localdate()
+        destinos = (
+            AplicacaoAluno.objects.filter(aluno=aluno)
+            .select_related("aplicacao__questionario")
+            .order_by("aplicacao__prazo", "-id")
+        )
+        for d in destinos:
+            respondido = d.situacao == AplicacaoAluno.Situacao.RESPONDIDO
+            disponivel = _disponivel(d, hoje)
+            itens.append({
+                "id": d.pk,
+                "titulo": d.aplicacao.questionario.titulo,
+                "prazo": d.aplicacao.prazo,
+                "respondido_em": d.respondido_em,
+                "respondido": respondido,
+                "pode_responder": disponivel,
+                "vencido": not respondido and not disponivel,
+            })
+    return {
+        "aluno": aluno,
+        "pendentes": [i for i in itens if i["pode_responder"]],
+        "vencidos": [i for i in itens if i["vencido"]],
+        "respondidos": [i for i in itens if i["respondido"]],
+    }
+
+
 class InicioAlunoView(PerfilRequiredMixin, TemplateView):
-    """Tela inicial do aluno. Mostra só o que é dele (RNF-004: nada além do necessário)."""
+    """Tela inicial do aluno. Mostra só o que é dele (RNF-004)."""
 
     permissao = "pode_responder_questionarios"
     template_name = "portal_aluno/inicio.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        aluno = _aluno_da_conta(self.request.user)
-        ctx["aluno"] = aluno
-        itens = []
-        if aluno:
-            hoje = timezone.localdate()
-            destinos = (
-                AplicacaoAluno.objects.filter(aluno=aluno)
-                .select_related("aplicacao__questionario")
-                .order_by("aplicacao__prazo", "-id")
-            )
-            for d in destinos:
-                respondido = d.situacao == AplicacaoAluno.Situacao.RESPONDIDO
-                itens.append({
-                    "id": d.pk,
-                    "titulo": d.aplicacao.questionario.titulo,
-                    "prazo": d.aplicacao.prazo,
-                    "respondido": respondido,
-                    "pode_responder": _disponivel(d, hoje),
-                    "vencido": not respondido and not _disponivel(d, hoje),
-                })
-        ctx["pendentes"] = [i for i in itens if i["pode_responder"]]
-        ctx["vencidos"] = [i for i in itens if i["vencido"]]
-        ctx["respondidos"] = [i for i in itens if i["respondido"]]
+        ctx.update(_listas(self.request.user))
         return ctx
+
+
+class QuestionariosAlunoView(InicioAlunoView):
+    """Lista completa: pendentes, respondidos e vencidos."""
+
+    template_name = "portal_aluno/lista_questionarios.html"
 
 
 class QuestionarioAlunoView(PerfilRequiredMixin, View):

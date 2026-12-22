@@ -4,36 +4,24 @@
 <h1 class="h3 mb-1">Olá, {{ aluno.nome|default:user.get_full_name|default:user.username }}!</h1>
 <p class="text-muted mb-4">Esta é a sua área no Sistema Pedagógico.</p>
 
-<div class="card ml-form card-body mb-3">
-  <h2 class="h5 mb-3">Questionários para responder</h2>
+{% if pendentes %}
+  <div class="alert alert-warning" role="status">
+    <strong>Você tem {{ pendentes|length }} questionário{{ pendentes|length|pluralize }} para responder.</strong>
+    Prazo mais próximo: {{ pendentes.0.prazo|date:"d/m/Y" }}.
+  </div>
   {% for q in pendentes %}
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 {% if not forloop.first %}border-top{% endif %}">
-      <div><strong>{{ q.titulo }}</strong><br><span class="small text-muted">Responder até {{ q.prazo|date:"d/m/Y" }}</span></div>
-      <a class="btn btn-primary btn-sm" href="{% url 'portal_aluno:questionario' q.id %}">Responder</a>
-    </div>
-  {% empty %}
-    <p class="text-muted mb-0">Você não tem questionários para responder no momento. Quando houver algum, ele vai aparecer aqui.</p>
-  {% endfor %}
-</div>
-
-{% if vencidos %}
-<div class="card ml-form card-body mb-3">
-  <h2 class="h5 mb-3">Prazo encerrado</h2>
-  {% for q in vencidos %}
-    <p class="mb-1">{{ q.titulo }} <span class="small text-muted">· prazo era {{ q.prazo|date:"d/m/Y" }}</span></p>
-  {% endfor %}
-</div>
-{% endif %}
-
-{% if respondidos %}
-<div class="card ml-form card-body">
-  <h2 class="h5 mb-3">Já respondidos</h2>
-  {% for q in respondidos %}
-    <div class="d-flex justify-content-between align-items-center py-1">
-      <span>{{ q.titulo }}</span>
-      <a class="small" href="{% url 'portal_aluno:questionario' q.id %}">Ver minhas respostas</a>
+    <div class="card ml-form card-body mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div><h2 class="h5 mb-1">{{ q.titulo }}</h2><span class="small text-muted">Responder até {{ q.prazo|date:"d/m/Y" }}</span></div>
+        <a class="btn btn-primary" href="{% url 'portal_aluno:questionario' q.id %}">Responder</a>
+      </div>
     </div>
   {% endfor %}
-</div>
+{% else %}
+  <div class="card ml-form card-body mb-3">
+    <p class="text-muted mb-0">Você não tem questionários para responder no momento.</p>
+  </div>
 {% endif %}
+
+<a href="{% url 'portal_aluno:questionarios' %}">Ver todos os meus questionários ({{ respondidos|length }} respondido{{ respondidos|length|pluralize }})</a>
 {% endblock %}

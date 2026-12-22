@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Questionários · Área do aluno{% endblock %}
+{% block conteudo %}
+<h1 class="h3 mb-4">Meus questionários</h1>
+
+<div class="card ml-form card-body mb-3">
+  <h2 class="h5 mb-3">Para responder</h2>
+  {% for q in pendentes %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+      <div><strong>{{ q.titulo }}</strong><br><span class="small text-muted">Até {{ q.prazo|date:"d/m/Y" }}</span></div>
+      <a class="btn btn-primary btn-sm" href="{% url 'portal_aluno:questionario' q.id %}">Responder</a>
+    </div>
+  {% empty %}<p class="text-muted mb-0">Nada pendente.</p>
+  {% endfor %}
+</div>
+
+<div class="card ml-form card-body mb-3">
+  <h2 class="h5 mb-3">Respondidos</h2>
+  {% for q in respondidos %}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+      <div><strong>{{ q.titulo }}</strong><br><span class="small text-muted">Respondido em {{ q.respondido_em|date:"d/m/Y" }}</span></div>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'portal_aluno:questionario' q.id %}">Ver minhas respostas</a>
+    </div>
+  {% empty %}<p class="text-muted mb-0">Você ainda não respondeu nenhum.</p>
+  {% endfor %}
+</div>
+
+{% if vencidos %}
+<div class="card ml-form card-body">
+  <h2 class="h5 mb-3">Prazo encerrado</h2>
+  {% for q in vencidos %}<p class="mb-1">{{ q.titulo }} <span class="small text-muted">· prazo era {{ q.prazo|date:"d/m/Y" }}</span></p>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
