@@ -13,6 +13,7 @@ urlpatterns = [
     path("encontros/", include("apps.encontros.urls")),
     path("usuarios/", include("apps.usuarios.urls")),
     path("turmas/", include("apps.turmas.urls")),
+    path("notas/", include("apps.notas.urls")),
     path("aluno/", include("apps.portal_aluno.urls")),
     path("", InicioView.as_view(), name="home"),
     path("senha/esqueci/", auth_views.PasswordResetView.as_view(

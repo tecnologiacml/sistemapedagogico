@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h3 m-0">{{ disciplina.nome }}</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'notas:disciplinas' %}">Voltar</a>
+</div>
+
+<form method="post" class="card card-body mb-3">
+  {% csrf_token %}<input type="hidden" name="acao" value="disciplina">
+  <label class="form-label" for="nome-disciplina">Nome da disciplina</label>
+  <div class="d-flex gap-2">
+    <input class="form-control" id="nome-disciplina" name="nome" value="{{ disciplina.nome }}" maxlength="80" required>
+    <button class="btn btn-primary">Salvar</button>
+  </div>
+</form>
+
+<form method="post" class="card card-body mb-3">
+  {% csrf_token %}<input type="hidden" name="acao" value="novo">
+  <h2 class="h5">Novo professor</h2>
+  <div class="row g-2">
+    <div class="col-md-5"><input class="form-control" name="nome" placeholder="Nome do professor" aria-label="Professor" maxlength="120" required></div>
+    <div class="col-md-2"><input class="form-control" name="ano" type="number" value="{{ ano_atual|stringformat:'s' }}" aria-label="Ano" required></div>
+    <div class="col-md-3"><input class="form-control" name="turma" placeholder="Turma (opcional)" aria-label="Turma" maxlength="40"></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Registrar</button></div>
+  </div>
+</form>
+
+<div class="card card-body">
+  <h2 class="h5">Professores e histórico</h2>
+  {% for p in professores %}
+  <form method="post" class="row g-2 align-items-center mb-2">
+    {% csrf_token %}<input type="hidden" name="professor" value="{{ p.pk }}">
+    <div class="col-md-4"><input class="form-control" name="nome" value="{{ p.nome }}" maxlength="120" aria-label="Professor" required></div>
+    <div class="col-md-4 small">{{ p.ano|stringformat:'s' }} · {{ p.turma|default:"todas as turmas" }}<br>
+      {{ p.inicio|date:"d/m/Y" }} até {{ p.fim|date:"d/m/Y"|default:"hoje" }}</div>
+    <div class="col-md-4 d-flex gap-2">
+      <button class="btn btn-outline-secondary" name="acao" value="corrigir">Corrigir nome</button>
+      {% if not p.fim %}<button class="btn btn-outline-secondary" name="acao" value="encerrar">Encerrar</button>{% endif %}
+    </div>
+  </form>
+  {% empty %}<p class="mb-0">Nenhum professor registrado.</p>{% endfor %}
+</div>
+{% endblock %}
