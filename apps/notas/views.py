@@ -9,6 +9,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
+from .validacao import erros_matricula
 
 from .forms import ImportarForm, NotaForm
 from .models import Disciplina, ModeloTurma, Nota
@@ -89,6 +90,10 @@ def lancar(request):
                     erros.append(f"{nome}: nota inválida ({texto}). Use de 0 a 10.")
         if not notas and not erros:
             erros.append("Preencha pelo menos uma nota.")
+
+        if form.is_valid() and not erros:
+            d = form.cleaned_data
+            erros += erros_matricula([d["ra"]], d["ano"], d["turma"])     
         if form.is_valid() and not erros:
             criadas = [n for n, _ in notas if not achar_disciplina(n)]
             with transaction.atomic():
@@ -150,7 +155,10 @@ def importar(request):
             messages.error(request, "Prévia expirada. Envie o arquivo novamente.")
             return redirect("notas:importar")
         _, notas, erros = ler_csv(dados["texto"])
-        if not erros:
+        erros = erros or erros_matricula([n[0] for n in notas], dados["ano"], dados["turma"])
+        if erros:
+            messages.error(request, " ".join(erros[:5]))
+        else:
             with transaction.atomic():
                 for ra, nome, valor in notas:
                     disciplina = achar_disciplina(nome) or Disciplina.objects.create(nome=nome)
@@ -174,6 +182,7 @@ def importar(request):
                 except UnicodeDecodeError:
                     texto = bruto.decode("cp1252", errors="replace")  # CSV do Excel
                 disciplinas, notas, erros = ler_csv(texto)
+                erros = erros or erros_matricula([n[0] for n in notas], d["ano"], d["turma"])
                 contexto = {"erros": erros, "notas": notas}
                 if not erros:
                     token = secrets.token_urlsafe(16)

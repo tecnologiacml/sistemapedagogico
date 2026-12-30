@@ -11,6 +11,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import redirect, render
 from openpyxl import load_workbook
+from .validacao import erros_matricula
 
 from .forms import ComTurma
 from .views import achar_disciplina, protegida, salvar
@@ -204,6 +205,8 @@ def importar_boletim(request):
         dados = request.session.pop("boletim", None)
         if not dados or dados["token"] != request.POST.get("token"):
             messages.error(request, "Prévia expirada. Envie o arquivo novamente.")
+        elif erros := erros_matricula([dados["ra"]], dados["ano"], dados["turma"]):
+            messages.error(request, erros[0])
         else:
             with transaction.atomic():
                 for nome, periodo, valor in dados["notas"]:
@@ -236,6 +239,7 @@ def importar_boletim(request):
             if (nome and registrado
                     and " ".join(registrado.split()).casefold() != nome.casefold()):
                 erros.append(f"O boletim é de {nome}, mas o R.A. é de {registrado}.")
+            erros += erros_matricula([d["ra"]], d["ano"], d["turma"])
             contexto["erros"] = erros
             if not erros:
                 token = secrets.token_urlsafe(16)
