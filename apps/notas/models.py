@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 
 
 class Disciplina(models.Model):
@@ -56,3 +58,26 @@ class Professor(models.Model):
 
     class Meta:
         ordering = ["-ano", "turma", "-id"]
+
+
+
+class HistoricoNota(models.Model):
+    nota = models.ForeignKey(Nota, on_delete=models.PROTECT, related_name="historico")
+    valor_antigo = models.DecimalField(max_digits=4, decimal_places=2, null=True)
+    valor_novo = models.DecimalField(max_digits=4, decimal_places=2, null=True)
+    fonte = models.CharField(max_length=120)
+    alterado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-em", "-id"]
+
+
+@receiver(pre_save, sender=Nota)
+def guardar_historico(sender, instance, **kwargs):
+    """Vale para qualquer alteração: tela de edição, lançamento ou importação."""
+    antiga = sender.objects.filter(pk=instance.pk).first() if instance.pk else None
+    if antiga and antiga.valor != instance.valor:
+        HistoricoNota.objects.create(
+            nota=antiga, valor_antigo=antiga.valor, valor_novo=instance.valor,
+            fonte=instance.fonte, alterado_por=instance.responsavel)

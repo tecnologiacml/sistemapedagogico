@@ -5,6 +5,7 @@ from django.db.models import Prefetch, ProtectedError, Q
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
 from django.utils import timezone
+from apps.notas.ficha import quadros_notas
 from apps.questionarios.models import AplicacaoAluno, Resposta
 from django.views.generic import (
     CreateView, DeleteView, DetailView, ListView, UpdateView,
@@ -106,6 +107,8 @@ class AlunoDetailView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         u = self.request.user
+
+        ctx["quadros_notas"] = quadros_notas(self.object, u)
         # US-049 e RN-14: só o tutor responsável por este aluno vê as respostas
         pode = (
             u.eh_tutor

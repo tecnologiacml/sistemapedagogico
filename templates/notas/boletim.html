@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h3 m-0">Importar boletim</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'notas:importar' %}">Importar planilha da turma</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="card mb-3">
+  <div class="card-body p-4">
+    {% csrf_token %}
+    <div class="row g-3 mb-3">
+      {% for campo in form %}
+      <div class="col-md-4"><label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+        {% for e in campo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+      {% endfor %}
+    </div>
+    <datalist id="lista-ra">{% for ra, nome in cadastro %}<option value="{{ ra }}">{{ nome }}</option>{% endfor %}</datalist>
+    <button class="btn btn-primary">Ver prévia</button>
+  </div>
+</form>
+
+{% if erros %}
+<div class="alert alert-danger">
+  <strong>Nada foi gravado.</strong>
+  <ul class="mb-0">{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if token %}
+<div class="card">
+  <div class="card-body p-4">
+    <h2 class="h5">{{ nome|default:"Aluno não identificado no arquivo" }} · R.A. {{ destino.ra }}</h2>
+    <p class="text-secondary">{{ destino.turma }} · {{ destino.ano|stringformat:'s' }}</p>
+    {% if sem_cadastro %}<div class="alert alert-warning">Não consegui conferir o nome com o cadastro. Confira o R.A. antes de confirmar.</div>{% endif %}
+    {% if novas %}<p><strong>Disciplinas que serão cadastradas:</strong> {{ novas|join:", " }}</p>{% endif %}
+    <div class="table-responsive">
+      <table class="table table-striped align-middle">
+        <thead><tr><th>Disciplina</th>{% for p in periodos %}<th>{{ p }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for disciplina, valores in linhas %}
+          <tr><td>{{ disciplina }}</td>{% for v in valores %}<td>{{ v }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="post">
+      {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+      <button class="btn btn-primary" name="confirmar">Confirmar e gravar {{ total }} notas</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
