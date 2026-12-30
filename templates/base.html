@@ -46,6 +46,11 @@
       <li><a href="{% url 'notas:lancar' %}" class="{% if request.resolver_match.namespace == 'notas' and request.resolver_match.url_name != 'disciplinas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'notas' and request.resolver_match.url_name != 'disciplinas' %} aria-current="page"{% endif %}><i data-lucide="notebook-pen"></i>Notas</a></li>
       <li><a href="{% url 'notas:disciplinas' %}" class="{% if request.resolver_match.namespace == 'notas' and request.resolver_match.url_name == 'disciplinas' %}ativo{% endif %}"{% if request.resolver_match.namespace == 'notas' and request.resolver_match.url_name == 'disciplinas' %} aria-current="page"{% endif %}><i data-lucide="book-open"></i>Disciplinas</a></li>
       {% endif %}
+
+            {% if user.pode_ver_indicadores %}
+      <li><a href="{% url 'notas:por_turma' %}" class="{% if request.resolver_match.url_name == 'por_turma' %}ativo{% endif %}"><i data-lucide="bar-chart-3"></i>Desempenho por turma</a></li>
+      {% endif %}
+      
       {# Dashboards e Relatórios: ativar quando os módulos existirem #}
       {% if user.pode_ver_indicadores %}
       <li><a href="{% url 'encontros:indicadores' %}" class="{% if request.resolver_match.url_name == 'indicadores' %}ativo{% endif %}"{% if request.resolver_match.url_name == 'indicadores' %} aria-current="page"{% endif %}><i data-lucide="bar-chart-3"></i>Indicadores</a></li>
