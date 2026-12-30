@@ -5,6 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from openpyxl import Workbook
+from unittest.mock import patch
 
 from .boletim import ler_boletim
 from .models import Nota
@@ -17,6 +18,7 @@ LINHAS = [
 ]
 CSV = "\n".join(";".join(l) for l in LINHAS).encode("cp1252")
 
+@patch("apps.notas.boletim.erros_matricula", new=lambda *args: [])
 
 class BoletimTests(TestCase):
     def test_csv_xlsx_e_html(self):

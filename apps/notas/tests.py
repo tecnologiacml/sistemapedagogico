@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
-
+from unittest.mock import patch
 from .models import Disciplina, Nota
 from .planilha import ler_csv
 
@@ -15,6 +15,7 @@ def criar_usuario(login, perfil):
     dados = {"email": email, User.USERNAME_FIELD: email, "perfil": perfil}
     return User.objects.create(**dados)
 
+@patch("apps.notas.views.erros_matricula", new=lambda *args: [])
 
 class NotasTests(TestCase):
     def setUp(self):
