@@ -1,0 +1,51 @@
+{% if quadros_notas is not None %}
+<style>
+  .nt-tabela th, .nt-tabela td { text-align: center; padding: .55rem .75rem; white-space: nowrap; }
+  .nt-tabela th:first-child, .nt-tabela td:first-child { text-align: left; white-space: normal; }
+  .nt-nota { display: inline-block; min-width: 3.5rem; padding: .2rem .5rem; border-radius: .6rem;
+             font-weight: 600; color: inherit; text-decoration: none; }
+  a.nt-nota:hover, a.nt-nota:focus-visible { background: #f6e9eb; color: #7a0f1e; }
+  .nt-baixa, a.nt-nota.nt-baixa { color: #c0262d; }
+</style>
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="h5 mb-0">Notas</h2>
+    {% if user.is_superuser or user.perfil == "secretaria" %}
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'notas:lancar' %}">Lançar notas</a>
+    {% endif %}
+  </div>
+
+  {% for q in quadros_notas %}
+  <div class="small fw-semibold text-secondary mb-2">{{ q.ano|stringformat:'s' }} · {{ q.turma }}</div>
+  <div class="table-responsive border rounded-3 mb-3">
+    <table class="table table-hover align-middle mb-0 nt-tabela">
+      <thead class="table-light"><tr><th>Disciplina</th>{% for t in q.titulos %}<th>{{ t }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for disciplina, notas in q.linhas %}
+        <tr>
+          <td class="fw-semibold">{{ disciplina }}</td>
+          {% for n in notas %}
+          <td>
+            {% if n %}
+              {% if user.is_superuser or user.perfil == "secretaria" %}
+              <a class="nt-nota{% if n.valor is not None and n.valor < 6 %} nt-baixa{% endif %}" href="{% url 'notas:editar_nota' n.pk %}" title="Editar · {{ n.fonte }} · {{ n.registrado_em|date:'d/m/Y H:i' }}">{% if n.valor is not None %}{{ n.valor }}{% else %}—{% endif %}</a>
+              {% else %}
+              <span class="nt-nota{% if n.valor is not None and n.valor < 6 %} nt-baixa{% endif %}" title="{{ n.fonte }}">{% if n.valor is not None %}{{ n.valor }}{% else %}—{% endif %}</span>
+              {% endif %}
+            {% else %}<span class="text-muted" title="não disponível">—</span>{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% empty %}
+  <p class="text-muted mb-0">{% if object.ra %}Nenhuma nota lançada para este aluno.{% else %}Aluno sem R.A.: não há como vincular notas.{% endif %}</p>
+  {% endfor %}
+
+  {% if quadros_notas %}
+  <div class="small text-muted">— = não disponível · vermelho = abaixo de 6{% if user.is_superuser or user.perfil == "secretaria" %} · clique na nota para editar{% endif %}</div>
+  {% endif %}
+</div></div>
+{% endif %}

@@ -3,45 +3,39 @@
 {% block conteudo %}
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
   <h1 class="h3 m-0">Importar notas</h1>
-  <a class="btn btn-outline-secondary" href="{% url 'notas:lancar' %}">Lançar manualmente</a>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'notas:boletim' %}">Importar boletim</a>
+    <a class="btn btn-outline-secondary" href="{% url 'notas:lancar' %}">Lançar manualmente</a>
+  </div>
 </div>
 
-<div class="card card-body mb-3">
-  <h2 class="h5">1. Baixar a planilha-modelo</h2>
-  <form action="{% url 'notas:modelo' %}" class="row g-2 align-items-end">
-    <div class="col-md-3">
-      <label class="form-label" for="modelo-ano">Ano</label>
-      <input class="form-control" id="modelo-ano" name="ano" type="number" required>
-    </div>
-    <div class="col-md-6">
-      <label class="form-label" for="modelo-turma">Turma</label>
-      {% if form.turma.field.choices %}
-      <select class="form-select" id="modelo-turma" name="turma" required>
-        {% for valor, nome in form.turma.field.choices %}<option value="{{ valor }}">{{ nome }}</option>{% endfor %}
-      </select>
-      {% else %}
-      <input class="form-control" id="modelo-turma" name="turma" required>
-      {% endif %}
-    </div>
-    <div class="col-md-3">
-      <button class="btn btn-outline-secondary w-100">Baixar modelo</button>
-    </div>
-  </form>
-</div>
-
-<div class="card card-body mb-3">
-  <h2 class="h5">2. Enviar a planilha preenchida</h2>
-  <form method="post" enctype="multipart/form-data">
+<form method="post" enctype="multipart/form-data" class="card mb-3">
+  <div class="card-body p-4">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button class="btn btn-primary">Ver prévia</button>
-  </form>
-  <datalist id="lista-periodo">
-    <option value="1º Bimestre"><option value="2º Bimestre"><option value="3º Bimestre"><option value="4º Bimestre">
-    <option value="1º Trimestre"><option value="2º Trimestre"><option value="3º Trimestre">
-    <option value="1º Semestre"><option value="2º Semestre"><option value="Recuperação">
-  </datalist>
-</div>
+    {% if form.errors %}
+    <div class="alert alert-danger">
+      {% for campo in form %}{% for e in campo.errors %}<div>{{ campo.label }}: {{ e }}</div>{% endfor %}{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><label class="form-label" for="{{ form.ano.id_for_label }}">Ano</label>{{ form.ano }}</div>
+      <div class="col-md-6"><label class="form-label" for="{{ form.turma.id_for_label }}">Turma</label>{{ form.turma }}</div>
+      <div class="col-md-3"><label class="form-label" for="{{ form.periodo.id_for_label }}">Período</label>{{ form.periodo }}</div>
+      <div class="col-12"><label class="form-label" for="{{ form.arquivo.id_for_label }}">Planilha preenchida (CSV)</label>{{ form.arquivo }}</div>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <button class="btn btn-primary">Ver prévia</button>
+      <button type="button" class="btn btn-outline-secondary" id="baixar-modelo">Baixar planilha-modelo</button>
+    </div>
+    <datalist id="lista-periodo">
+      <option value="1º Bimestre"><option value="2º Bimestre"><option value="3º Bimestre"><option value="4º Bimestre">
+      <option value="1º Trimestre"><option value="2º Trimestre"><option value="3º Trimestre">
+      <option value="1º Semestre"><option value="2º Semestre"><option value="Recuperação">
+    </datalist>
+  </div>
+</form>
 
 {% if erros %}
 <div class="alert alert-danger">
@@ -51,24 +45,36 @@
 {% endif %}
 
 {% if token %}
-<div class="card card-body">
-  <h2 class="h5">Prévia: {{ destino.turma }}, {{ destino.ano }}, {{ destino.periodo }}</h2>
-  {% if novas %}<p><strong>Disciplinas que serão cadastradas:</strong> {{ novas|join:", " }}</p>{% endif %}
-  <div class="table-responsive">
-    <table class="table table-striped">
-      <thead><tr><th>R.A.</th><th>Disciplina</th><th>Nota</th></tr></thead>
-      <tbody>
-        {% for ra, disciplina, valor in notas %}
-        <tr><td>{{ ra }}</td><td>{{ disciplina }}</td><td>{{ valor }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+<div class="card">
+  <div class="card-body p-4">
+    <h2 class="h5">Prévia: {{ destino.turma }}, {{ destino.ano }}, {{ destino.periodo }}</h2>
+    {% if novas %}<p><strong>Disciplinas que serão cadastradas:</strong> {{ novas|join:", " }}</p>{% endif %}
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead><tr><th>R.A.</th><th>Disciplina</th><th>Nota</th></tr></thead>
+        <tbody>
+          {% for ra, disciplina, valor in notas %}
+          <tr><td>{{ ra }}</td><td>{{ disciplina }}</td><td>{{ valor }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="token" value="{{ token }}">
+      <button class="btn btn-primary" name="confirmar">Confirmar e gravar {{ notas|length }} notas</button>
+    </form>
   </div>
-  <form method="post">
-    {% csrf_token %}
-    <input type="hidden" name="token" value="{{ token }}">
-    <button class="btn btn-primary" name="confirmar">Confirmar e gravar {{ notas|length }} notas</button>
-  </form>
 </div>
 {% endif %}
+
+<script>
+document.getElementById("baixar-modelo").addEventListener("click", function () {
+  var ano = document.getElementById("{{ form.ano.id_for_label }}");
+  var turma = document.getElementById("{{ form.turma.id_for_label }}");
+  if (!ano.value) { ano.focus(); return; }
+  if (!turma.value) { turma.focus(); return; }
+  window.location = "{% url 'notas:modelo' %}?" + new URLSearchParams({ano: ano.value, turma: turma.value});
+});
+</script>
 {% endblock %}

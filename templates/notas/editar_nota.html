@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<h1 class="h3 mb-1">Editar nota</h1>
+<p class="text-secondary">R.A. {{ nota.ra }} · {{ nota.disciplina }} · {{ nota.turma }} · {{ nota.ano|stringformat:'s' }} · {{ nota.periodo }}</p>
+
+{% if erro %}<div class="alert alert-danger">{{ erro }}</div>{% endif %}
+
+<form method="post" class="card card-body mb-3">
+  {% csrf_token %}
+  <label class="form-label" for="valor">Nota (traço = não disponível)</label>
+  <div class="d-flex gap-2">
+    <input class="form-control" id="valor" name="valor" value="{{ nota.valor|default_if_none:'-' }}" inputmode="decimal" required>
+    <button class="btn btn-primary">Salvar</button>
+    <a class="btn btn-outline-secondary" href="{{ voltar }}">Cancelar</a>
+  </div>
+</form>
+
+<div class="card card-body">
+  <h2 class="h5">Histórico de alterações</h2>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Quando</th><th>De</th><th>Para</th><th>Quem</th><th>Origem</th></tr></thead>
+    <tbody>
+      {% for h in historico %}
+      <tr>
+        <td>{{ h.em|date:"d/m/Y H:i" }}</td>
+        <td>{{ h.valor_antigo|default_if_none:"não disponível" }}</td>
+        <td>{{ h.valor_novo|default_if_none:"não disponível" }}</td>
+        <td>{{ h.alterado_por.get_full_name|default:h.alterado_por.email }}</td>
+        <td>{{ h.fonte }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5">Nenhuma alteração.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
