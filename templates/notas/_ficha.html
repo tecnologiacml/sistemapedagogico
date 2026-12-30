@@ -32,6 +32,7 @@
               {% else %}
               <span class="nt-nota{% if n.valor is not None and n.valor < 6 %} nt-baixa{% endif %}" title="{{ n.fonte }}">{% if n.valor is not None %}{{ n.valor }}{% else %}—{% endif %}</span>
               {% endif %}
+              <sup class="text-muted">{{ n.fonte|slice:":1"|upper }}</sup>
             {% else %}<span class="text-muted" title="não disponível">—</span>{% endif %}
           </td>
           {% endfor %}
@@ -45,7 +46,7 @@
   {% endfor %}
 
   {% if quadros_notas %}
-  <div class="small text-muted">— = não disponível · vermelho = abaixo de 6{% if user.is_superuser or user.perfil == "secretaria" %} · clique na nota para editar{% endif %}</div>
+  <div class="small text-muted">— = não disponível · M manual · E editada · P planilha · B boletim · vermelho = abaixo de 6{% if user.is_superuser or user.perfil == "secretaria" %} · clique na nota para editar{% endif %}</div>
   {% endif %}
 </div></div>
 {% endif %}
