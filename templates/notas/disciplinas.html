@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+  <div>
+    <h1 class="h2 fw-bold mb-1">Disciplinas</h1>
+    <p class="text-secondary mb-0">Cadastro de disciplinas e professores.</p>
+  </div>
+  <a class="btn btn-outline-secondary rounded-3" href="{% url 'notas:lancar' %}">Lançar notas</a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body p-4">
+    <form method="post" class="row g-3 align-items-end">
+      {% csrf_token %}
+      <div class="col-md-9">
+        <label class="form-label small fw-semibold text-uppercase text-secondary" for="nome">Nova disciplina</label>
+        <input class="form-control" id="nome" name="nome" maxlength="80" placeholder="Ex.: Matemática" required>
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-primary w-100">Cadastrar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr class="small text-uppercase">
+          <th class="px-4 py-3">Disciplina</th>
+          <th class="py-3">Professores atuais</th>
+          <th class="px-4 py-3"><span class="visually-hidden">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in disciplinas %}
+        <tr>
+          <td class="px-4 py-3 fw-bold">{{ d.nome }}</td>
+          <td class="py-3">
+            {% for p in d.professores.all %}
+              {% if not p.fim %}
+              <span class="badge rounded-pill text-bg-light border me-1">{{ p.nome }} · {{ p.turma|default:"todas as turmas" }} · {{ p.ano|stringformat:'s' }}</span>
+              {% endif %}
+            {% endfor %}
+          </td>
+          <td class="px-4 py-3 text-end">
+            <a class="btn btn-sm btn-outline-secondary rounded-pill px-3 text-nowrap" href="{% url 'notas:editar_disciplina' d.pk %}">
+              <i data-lucide="pencil" style="width:14px;height:14px"></i> Editar
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="text-center text-secondary py-4">Nenhuma disciplina cadastrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

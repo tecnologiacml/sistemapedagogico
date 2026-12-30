@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h3 m-0">Lançar notas</h1>
+  <div class="d-flex gap-2">
+
+    <a class="btn btn-outline-secondary" href="{% url 'notas:importar' %}">Importar planilha</a>
+  </div>
+</div>
+
+{% if erros or form.errors %}
+<div class="alert alert-danger">
+  <strong>Nada foi gravado.</strong>
+  <ul class="mb-0">
+    {% for e in erros %}<li>{{ e }}</li>{% endfor %}
+    {% for campo in form %}{% for e in campo.errors %}<li>{{ campo.label }}: {{ e }}</li>{% endfor %}{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form method="post" autocomplete="off">
+  {% csrf_token %}
+  <div class="card card-body mb-3">
+    <div class="row g-2">
+      {% for campo in form %}
+      <div class="col-md-3"><label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}</div>
+      {% endfor %}
+    </div>
+        <datalist id="lista-ra">{% for ra, nome in lista_ra %}<option value="{{ ra }}">{{ nome }}</option>{% endfor %}</datalist>
+    <datalist id="lista-ano">{% for x in lista_ano %}<option value="{{ x|stringformat:'s' }}">{% endfor %}</datalist>
+    <datalist id="lista-turma">{% for x in lista_turma %}<option value="{{ x }}">{% endfor %}</datalist>
+    <datalist id="lista-periodo">
+      <option value="1º Bimestre"><option value="2º Bimestre"><option value="3º Bimestre"><option value="4º Bimestre">
+      <option value="1º Trimestre"><option value="2º Trimestre"><option value="3º Trimestre">
+      <option value="1º Semestre"><option value="2º Semestre"><option value="Recuperação">
+    </datalist>
+  </div>
+
+  <div class="card card-body mb-3">
+    <h2 class="h5">Disciplinas e notas</h2>
+    <p class="text-muted">Escolha na lista ou digite. Nota em branco não é salva; um traço (-) marca "não disponível".</p>
+    <div id="linhas">
+      {% for nome, valor in novas %}
+      <div class="row g-2 mb-2 linha">
+        <div class="col-7 col-md-5">
+          <input class="form-control" name="nova_nome" value="{{ nome }}" list="lista-disciplinas" placeholder="Disciplina" aria-label="Disciplina" maxlength="80">
+          <small class="aviso text-warning-emphasis" hidden>Disciplina nova: será criada ao salvar com nota.</small>
+        </div>
+        <div class="col-3 col-md-2"><input class="form-control" name="nova_nota" value="{{ valor }}" placeholder="Nota" aria-label="Nota" inputmode="decimal"></div>
+        <div class="col-2"><button type="button" class="btn btn-outline-secondary remover" aria-label="Remover linha">&times;</button></div>
+      </div>
+      {% endfor %}
+    </div>
+    <datalist id="lista-disciplinas">{% for d in disciplinas %}<option value="{{ d }}">{% endfor %}</datalist>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-outline-secondary" id="adicionar">+ Adicionar disciplina</button>
+      <button type="button" class="btn btn-outline-secondary" id="adicionar-todas">Adicionar todas as cadastradas</button>
+    </div>
+  </div>
+  {{ disciplinas|json_script:"disciplinas-dados" }}
+  <button class="btn btn-primary">Salvar todas</button>
+</form>
+
+<script>
+(function () {
+  var linhas = document.getElementById("linhas");
+  var nomes = JSON.parse(document.getElementById("disciplinas-dados").textContent);
+  var modelo = linhas.querySelector(".linha").cloneNode(true);
+  function limpar(texto) { return texto.trim().toLocaleLowerCase("pt-BR"); }
+  var cadastradas = nomes.map(limpar);
+
+  function avisar(linha) {
+    var nome = limpar(linha.querySelector("[name=nova_nome]").value);
+    linha.querySelector(".aviso").hidden = !nome || cadastradas.indexOf(nome) >= 0;
+  }
+  function adicionar(nome) {
+    var linha = modelo.cloneNode(true);
+    linha.querySelectorAll("input").forEach(function (i) { i.value = ""; });
+    linha.querySelector("[name=nova_nome]").value = nome || "";
+    linhas.appendChild(linha);
+    avisar(linha);
+    return linha;
+  }
+
+  document.getElementById("adicionar").addEventListener("click", function () {
+    adicionar().querySelector("input").focus();
+  });
+  document.getElementById("adicionar-todas").addEventListener("click", function () {
+    var usadas = Array.from(linhas.querySelectorAll("[name=nova_nome]"), function (i) { return limpar(i.value); });
+    linhas.querySelectorAll(".linha").forEach(function (l) {
+      var vazia = Array.from(l.querySelectorAll("input")).every(function (i) { return !i.value.trim(); });
+      if (vazia) l.remove();
+    });
+    nomes.forEach(function (n) { if (usadas.indexOf(limpar(n)) < 0) adicionar(n); });
+    if (!linhas.children.length) adicionar();
+  });
+  linhas.addEventListener("input", function (e) { avisar(e.target.closest(".linha")); });
+  linhas.addEventListener("click", function (e) {
+    if (!e.target.closest(".remover")) return;
+    e.target.closest(".linha").remove();
+    if (!linhas.children.length) adicionar();
+  });
+  linhas.querySelectorAll(".linha").forEach(avisar);
+})();
+</script>
+{% endblock %}

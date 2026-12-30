@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.intervencoes",
     'apps.questionarios',
     "apps.portal_aluno",
+    "apps.notas",
 ]
 
 # Encerra a sessão após 1 hora sem usar o sistema
